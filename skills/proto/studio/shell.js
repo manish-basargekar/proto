@@ -141,7 +141,7 @@ function share(action) {
 }
 function mountDial() {
   if (dialRoot || !window.DialKit) return;
-  dialRoot = DialKit.createDialRoot({ position: "top-right", theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu", defaultOpen: LS("tune") !== "0" });
+  dialRoot = DialKit.createDialRoot({ mode: "inline", target: $("kit-body"), theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu" });
   if (!shareKit) shareKit = DialKit.createDialKit("Share", {
     zip: { type: "action", label: "Download zip" },
     address: { type: "action", label: "Copy address" },
@@ -194,15 +194,23 @@ function setupTune() {
     kit.subscribe(() => applyTune(), false);
   }
   for (const [section, d] of dials) if (!(section in cfg)) { d.kit.destroy(); dials.delete(section); }
+  $("kit-sum").textContent = dials.size ? "Share · Tune" : "Share";
   applyTune();
 }
-function toggleTune() {
-  if (!shareKit) return;
-  const open = !shareKit.getOpen();
-  shareKit.setOpen(open);
-  for (const [, d] of dials) d.kit.setOpen(open);
-  LS("tune", open ? "1" : "0");
+// The panel collapses to one round bar (T, or its chevron) and drags by its grip.
+function setKit(collapsed) {
+  const kit = $("kit");
+  kit.toggleAttribute("data-collapsed", collapsed);
+  const b = $("kit-collapse");
+  b.setAttribute("aria-expanded", String(!collapsed));
+  b.title = collapsed ? "Expand (T)" : "Collapse (T)";
+  b.setAttribute("aria-label", collapsed ? "Expand the panel" : "Collapse the panel");
+  $("kit-sum").textContent = dials.size ? "Share · Tune" : "Share";
+  LS("kit", collapsed ? "0" : "1");
+  if (kit.classList.contains("moved")) { const r = kit.getBoundingClientRect(); placeEl(kit, { x: r.left, y: r.top }); }
 }
+const toggleTune = () => setKit(!$("kit").hasAttribute("data-collapsed"));
+$("kit-collapse").addEventListener("click", toggleTune);
 
 // ---------- appearance (proto's own UI) ----------
 function setUi(mode) {
@@ -214,34 +222,38 @@ for (const b of document.querySelectorAll("[data-ui-set]")) b.addEventListener("
 press("[data-ui-set]", (b) => b.dataset.uiSet === (document.documentElement.dataset.ui || "dark"));
 
 // ---------- the dock: drag to move, collapse ----------
-function placeDock(pos) {
-  if (!pos) { dock.classList.remove("moved"); dock.style.left = dock.style.top = dock.style.bottom = ""; return; }
-  const r = dock.getBoundingClientRect();
+// Drag by a grip (pointer or arrow keys); double-click puts it back. Used by the dock and the panel.
+function placeEl(el, pos) {
+  if (!pos) { el.classList.remove("moved"); el.style.left = el.style.top = el.style.bottom = el.style.right = ""; return; }
+  const r = el.getBoundingClientRect();
   const x = Math.min(Math.max(8, pos.x), innerWidth - r.width - 8), y = Math.min(Math.max(8, pos.y), innerHeight - r.height - 8);
-  dock.classList.add("moved"); dock.style.left = x + "px"; dock.style.top = y + "px"; dock.style.bottom = "auto";
+  el.classList.add("moved"); el.style.left = x + "px"; el.style.top = y + "px"; el.style.bottom = "auto"; el.style.right = "auto";
 }
-const saveDock = () => { const r = dock.getBoundingClientRect(); LS("dock", JSON.stringify({ x: r.left, y: r.top })); };
-(() => {
-  const h = $("handle"); let start = null;
-  h.addEventListener("pointerdown", (e) => {
+const placeDock = (pos) => placeEl(dock, pos);
+function makeDraggable(el, grip, key) {
+  const save = () => { const r = el.getBoundingClientRect(); LS(key, JSON.stringify({ x: r.left, y: r.top })); };
+  let start = null;
+  grip.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
-    const r = dock.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
     start = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-    h.setPointerCapture(e.pointerId); dock.classList.add("dragging"); closePops();
+    grip.setPointerCapture(e.pointerId); el.classList.add("dragging"); closePops();
   });
-  h.addEventListener("pointermove", (e) => { if (start) placeDock({ x: e.clientX - start.dx, y: e.clientY - start.dy }); });
-  const end = () => { if (!start) return; start = null; dock.classList.remove("dragging"); saveDock(); };
-  h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
-  h.addEventListener("dblclick", () => { placeDock(null); LS("dock", ""); });
-  h.addEventListener("keydown", (e) => {
-    const step = e.shiftKey ? 40 : 10, r = dock.getBoundingClientRect();
+  grip.addEventListener("pointermove", (e) => { if (start) placeEl(el, { x: e.clientX - start.dx, y: e.clientY - start.dy }); });
+  const end = () => { if (!start) return; start = null; el.classList.remove("dragging"); save(); };
+  grip.addEventListener("pointerup", end); grip.addEventListener("pointercancel", end);
+  grip.addEventListener("dblclick", () => { placeEl(el, null); LS(key, ""); });
+  grip.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 40 : 10, r = el.getBoundingClientRect();
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!d) return; e.preventDefault(); e.stopPropagation();
-    placeDock({ x: r.left + d[0], y: r.top + d[1] }); saveDock();
+    placeEl(el, { x: r.left + d[0], y: r.top + d[1] }); save();
   });
-  try { const saved = JSON.parse(LS("dock") || "null"); if (saved) requestAnimationFrame(() => placeDock(saved)); } catch {}
-  addEventListener("resize", () => { if (dock.classList.contains("moved")) { const r = dock.getBoundingClientRect(); placeDock({ x: r.left, y: r.top }); } });
-})();
+  try { const saved = JSON.parse(LS(key) || "null"); if (saved) requestAnimationFrame(() => placeEl(el, saved)); } catch {}
+  addEventListener("resize", () => { if (el.classList.contains("moved")) { const r = el.getBoundingClientRect(); placeEl(el, { x: r.left, y: r.top }); } });
+}
+makeDraggable(dock, $("handle"), "dock");
+makeDraggable($("kit"), $("kit-handle"), "kitpos");
 function setCollapsed(on) {
   dock.toggleAttribute("data-collapsed", on);
   const c = $("collapse");
@@ -347,6 +359,6 @@ if (window.EventSource) {
   es.addEventListener("versions", () => { clearTimeout(t2); t2 = setTimeout(fetchInfo, 300); });
 }
 
-applySize(); setSpeed(1); setData("demo");
+applySize(); setSpeed(1); setData("demo"); setKit(LS("kit") === "0");
 fetchInfo().then(load);
 })();

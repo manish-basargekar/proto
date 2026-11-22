@@ -53,8 +53,8 @@ kbd{font:400 12px/1 var(--s-mono);color:var(--s-muted)}
 iframe{display:block;width:100%;height:100%;border:0;background:#ffffff}
 
 /* Hiding: H keeps only the dock, Shift+H hides everything */
-body[data-chrome="dock"] .dialkit-root{display:none}
-body[data-chrome="none"] .chrome,body[data-chrome="none"] .dialkit-root{display:none}
+body[data-chrome="dock"] .kit{display:none}
+body[data-chrome="none"] .chrome{display:none}
 
 /* Controls */
 .dbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;color:var(--s-text);white-space:nowrap;text-decoration:none;
@@ -62,12 +62,10 @@ body[data-chrome="none"] .chrome,body[data-chrome="none"] .dialkit-root{display:
 .dbtn svg:not(.chev){width:16px;height:16px;fill:currentColor}
 .dbtn.icon{width:32px;padding:0;justify-content:center}
 .dbtn.solid{background:var(--s-solid);color:var(--s-solid-text)}
-.dbtn[aria-expanded="true"]:not(#collapse){background:var(--s-active)}
+.dbtn[aria-expanded="true"]:not(#collapse):not(#kit-collapse){background:var(--s-active)}
 @media (hover:hover){.dbtn:hover{background:var(--s-hover)}.dbtn.solid:hover{background:var(--s-solid);opacity:.88}}
 .dbtn:active{transform:scale(.97)}
 
-/* Top right: DialKit, with Share as its first section */
-.dialkit-panel[data-position="top-right"]{top:16px;right:16px}
 
 /* The dock: a full pill */
 .dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:5px;max-width:calc(100vw - 32px);
@@ -146,13 +144,29 @@ body:not([data-mode="draw"]) .group[data-for="draw"],body[data-mode="draw"] .gro
 .name{font:500 13px/1 var(--s-font);color:var(--s-text);height:32px;width:150px;padding:0 12px;border:1px solid var(--s-border);border-radius:999px;background:transparent;outline:none}
 .name:focus-visible{border-color:var(--s-border-strong)}
 
-/* DialKit: no ×; its round icon still reopens it when collapsed. Hidden while drawing. */
-.dialkit-panel-inner:not([data-collapsed="true"]) .dialkit-panel-icon{display:none}
-body[data-mode="draw"] .dialkit-root{display:none}
-/* Its title says proto, and Share (the first section) has no version menu or copy button */
-.dialkit-folder-root > .dialkit-panel-header .dialkit-folder-title-row > *{display:none}
-.dialkit-folder-root > .dialkit-panel-header .dialkit-folder-title-row::before{content:"proto";font:600 14px/1 var(--s-font);color:var(--s-text)}
-.dialkit-folder-inner > .dialkit-folder-section:first-child .dialkit-panel-section-toolbar-clip{display:none}
+
+/* proto's panel: DialKit (Share, then Tune) in a bar proto controls.
+   Expanded: 12px panel. Collapsed: one round bar, 44px tall like the dock. */
+.kit{position:fixed;top:16px;right:16px;z-index:20;width:300px;max-height:calc(100dvh - 96px);display:flex;flex-direction:column;
+  background:var(--s-panel);border:1px solid var(--s-border);border-radius:12px;box-shadow:var(--s-shadow);overflow:hidden}
+.kit.moved{right:auto}
+.kit-bar{display:flex;align-items:center;gap:6px;height:42px;padding:0 5px 0 4px;flex:none}
+.kit-title{font-weight:600}
+.kit-sum{font:400 12px/1 var(--s-mono);color:var(--s-muted);margin-left:auto;display:none}
+.kit #kit-collapse{margin-left:auto;color:var(--s-muted)}
+.kit-body{overflow:auto;border-top:1px solid var(--s-border);padding:0 0 4px}
+.kit[data-collapsed]{width:auto;border-radius:999px}
+.kit[data-collapsed] .kit-body{display:none}
+.kit[data-collapsed] .kit-sum{display:block}
+.kit[data-collapsed] #kit-collapse{margin-left:0}
+.kit[data-collapsed] #kit-collapse svg{transform:rotate(180deg)}
+.kit.dragging{user-select:none}
+body[data-mode="draw"] .kit{display:none}
+/* DialKit inside it: its own controls; proto's bar is the header */
+.kit .dialkit-panel-inner{background:transparent;border:0;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:10px 12px}
+.kit .dialkit-folder-root > .dialkit-panel-header{display:none}
+/* No preset menu (V1) or copy button: proto saves Tune values for the AI itself (proto tune), and its versions are the only versions */
+.kit .dialkit-panel-section-toolbar-clip,.kit .dialkit-panel-toolbar{display:none}
 
 /* Draw: Excalidraw fills the window, under the dock */
 .sketch{position:fixed;inset:0;z-index:15;background:var(--s-panel)}
