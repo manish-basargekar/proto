@@ -112,6 +112,11 @@ export async function launch() {
         fs.writeFileSync(file, Buffer.from(r.data, "base64"));
         return file;
       },
+      async png() {
+        await this.eval("document.getAnimations().forEach((a) => { try { a.finish(); } catch {} })");
+        const r = await s("Page.captureScreenshot", { format: "png" });
+        return Buffer.from(r.data, "base64");
+      },
       close() { listeners.delete(handler); return send("Target.closeTarget", { targetId }).catch(() => {}); },
     };
   }

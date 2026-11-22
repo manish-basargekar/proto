@@ -29,6 +29,7 @@ If `${CLAUDE_SKILL_DIR}` wasn't filled in, use the folder this file is in. Below
 | `proto versions <slug>` · `proto list` | Saved versions · all prototypes |
 | `proto restore <slug> v2` | Bring back v2 as the newest version; nothing is lost |
 | `proto tune <slug>` | The values the user set in the Tune panel |
+| `proto sketches <slug>` | The user's sketches and mark-ups: image path, the text in them, what's drawn |
 | `proto zip <slug> [vN]` | Export to `exports/`; opens offline |
 | `proto open [slug] [--brand]` | Open the studio (a prototype, the gallery or the Brand tab) |
 | `proto url [slug]` | The link, without opening it |
@@ -46,7 +47,7 @@ Follow `references/brief.md`. Ask until the brief is clear, write `BRIEF.md`, re
 
 ### 3. Build
 1. `proto new <slug> "<Title>"`, or keep working in the existing prototype when iterating.
-2. Build it to `references/craft.md`, with motion to `references/motion.md`, accessibility and phone to `references/access.md`, worst-case data to `references/stress.md`.
+2. Build it to `references/craft.md`, with motion to `references/motion.md`, accessibility and phone to `references/access.md`, worst-case data to `references/stress.md`, interface details to `references/interface.md`.
 3. Options: `references/explore.md`. Values worth feeling out: `references/tune.md`. Libraries: `references/libraries.md`.
 4. Use precise names for what you build and map the user's loose words to them: `references/vocab-ui.md`, `references/vocab-motion.md`.
 5. Change only what was asked. Mention anything else you notice; don't touch it.
@@ -60,6 +61,8 @@ Follow `references/brief.md`. Ask until the brief is clear, write `BRIEF.md`, re
 - "Go back to v2": `proto restore <slug> v2`.
 - "Compare v2 and v4": give both addresses and links.
 - "Use my values": `proto tune <slug>`, write them in (`references/tune.md`), save.
+- "Use my sketch", "see my mark-up": `proto sketches <slug>`, then open and look at each image. A mark-up is a screenshot of an address with the user's drawing on top: every circle, arrow and note is a change request. A sketch is a layout idea: build to its structure, not its wobble. Read the listed text exactly. Reply with each note and what you did about it.
+- When a layout is hard to put into words, suggest the user sketch it (K in the studio) or mark up what they see (M).
 - A choice between options: record it in `DECISIONS.md` (`references/explore.md`).
 
 ### 6. Learn the user's taste

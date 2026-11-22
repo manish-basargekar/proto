@@ -28,8 +28,9 @@ skills/proto/
   references/           brief, explore (options), craft, motion, access, stress, tune, brand,
                         verify, libraries, vocab-ui, vocab-motion (style contract: docs/WRITING.md)
   scripts/proto.mjs     the CLI: workspace, versions (git tags), zip, studio server, hooks
-  scripts/shell.mjs     studio view: versions, Tune (DialKit), option tabs, size, export
-  scripts/studio.mjs    gallery and Brand tab
+  studio/               the studio's pages as plain files: gallery, Brand tab, the prototype view
+                        (shell.html/css/js), sketch.js (Excalidraw, loaded from esm.sh); edit freely
+  scripts/studio.mjs    Markdown and token helpers for the studio's data endpoints
   scripts/checks.mjs    proto check and proto shots
   scripts/browser.mjs   headless Chrome/Edge/Brave over the DevTools protocol (Node 22+)
   runtime/runtime.js    runs inside every prototype: window.proto (options, replay, speed, data, theme, tune)

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{TITLE}} · proto</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="stylesheet" href="/__proto/vendor/dialkit.css">
+  <link rel="stylesheet" href="/__proto/studio/shell.css">
+  <script type="importmap">
+  { "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+    "react-dom": "https://esm.sh/react-dom@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client"
+  } }
+  </script>
+  <script>window.__protoStudio = {{STATE}};</script>
+</head>
+<body>
+<div class="app">
+<header>
+  <a class="home" href="/" title="All prototypes"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="8" height="8" rx="2" fill="currentColor"/></svg><span>proto</span></a>
+  <span class="crumb">/</span>
+  <span class="title">{{TITLE}}</span>
+  <span class="addr" id="addr" title="This view's address. Say it to your AI to point at exactly this."></span>
+  <span class="spacer"></span>
+  <button class="hbtn" id="t-versions" aria-pressed="true" title="Versions (V)">Versions</button>
+  <div class="seg" role="group" aria-label="Size">
+    <button data-size="wide" aria-pressed="true">Wide</button><button data-size="tablet" aria-pressed="false">Tablet</button><button data-size="phone" aria-pressed="false">Phone</button>
+  </div>
+  <select id="theme" aria-label="Theme" hidden></select>
+  <button class="hbtn" id="t-tune" aria-pressed="false" title="Tune (T)" hidden>Tune</button>
+  <button class="hbtn" id="t-sketch" title="Sketch on a blank canvas (K)">Sketch</button>
+  <button class="hbtn" id="t-markup" title="Draw on a screenshot of this view (M)">Mark up</button>
+  <div class="export">
+    <button id="export" aria-haspopup="menu" aria-expanded="false">Export <span aria-hidden="true">▾</span></button>
+    <div class="menu" id="menu" role="menu" hidden>
+      <a id="m-zip" role="menuitem" download><span>Download zip</span><small id="m-zip-sub"></small></a>
+      <button id="m-addr" role="menuitem"><span>Copy address</span><small>For your AI: “take <span id="m-addr-sub"></span>”</small></button>
+      <button id="m-link" role="menuitem"><span>Copy link</span><small>Opens on this computer</small></button>
+      <hr>
+      <a id="m-raw" role="menuitem" target="_blank" rel="noreferrer"><span>Open without the studio</span><small>Just the prototype, in a new tab</small></a>
+    </div>
+  </div>
+</header>
+<div class="body">
+  <aside class="versions" id="versions" aria-label="Versions and sketches">
+    <h2>Versions</h2><ul class="vlist" id="vlist"></ul>
+    <h2 class="later" id="sketches-head" hidden>Sketches</h2><ul class="vlist" id="slist"></ul>
+  </aside>
+  <main class="stage" id="stage">
+    <div class="frame-wrap" id="wrap"><iframe id="frame" title="{{TITLE}}"></iframe></div>
+    <div class="dock" id="dock" hidden>
+      <div class="note" id="note" hidden></div>
+      <nav class="tabs" id="tabs" aria-label="Options"></nav>
+    </div>
+    <section class="sketch" id="sketch" hidden aria-label="Sketch">
+      <div class="sketch-bar">
+        <input id="sketch-name" aria-label="Sketch name" spellcheck="false">
+        <span class="sketch-hint" id="sketch-hint"></span>
+        <span class="spacer"></span>
+        <button class="hbtn" id="sketch-shot" title="Add a screenshot of the current view">Add screenshot</button>
+        <button class="hbtn" id="sketch-copy" title="Copy as an image, to paste into any chat">Copy image</button>
+        <button class="hbtn primary" id="sketch-save">Save</button>
+        <button class="hbtn" id="sketch-close" title="Close (Esc saves first)">Close</button>
+      </div>
+      <div class="sketch-canvas" id="sketch-canvas"><p class="sketch-loading">Loading Excalidraw…</p></div>
+    </section>
+  </main>
+  <aside class="tune" id="tune" aria-label="Tune" hidden><div class="tune-head"><h2 style="padding:0">Tune</h2></div><div class="tune-body" id="tune-body"></div></aside>
+</div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/__proto/vendor/dialkit.js"></script>
+<script src="/__proto/studio/shell.js"></script>
+<script type="module" src="/__proto/studio/sketch.js"></script>
+</body>
+</html>

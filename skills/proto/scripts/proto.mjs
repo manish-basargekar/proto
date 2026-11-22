@@ -95,6 +95,19 @@ function protoDirFor(ws, slug) {
   if (slug === "brand") return path.join(ws, "brand");
   return path.join(ws, "prototypes", slug);
 }
+function listSketches(ws, slug) {
+  const dir = path.join(ws, "prototypes", slug, "sketches");
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".excalidraw")).map((f) => {
+    const name = f.replace(/\.excalidraw$/, "");
+    const scene = readJSON(path.join(dir, f), {});
+    const els = (scene.elements || []).filter((e) => !e.isDeleted);
+    const texts = els.filter((e) => e.type === "text" && e.text).map((e) => ({ text: e.text.replace(/\s+/g, " ").trim(), x: Math.round(e.x), y: Math.round(e.y) }));
+    const shapes = {};
+    for (const e of els) if (e.type !== "text") shapes[e.type] = (shapes[e.type] || 0) + 1;
+    return { name, png: path.join(dir, name + ".png"), address: scene.proto && scene.proto.address, updated: (scene.proto && scene.proto.saved) || fs.statSync(path.join(dir, f)).mtime.toISOString(), texts, shapes };
+  }).sort((a, b) => (a.updated < b.updated ? 1 : -1));
+}
 function brandThemes(ws) {
   const b = readJSON(path.join(ws, "brand", "brand.json"), {});
   return Array.isArray(b.themes) ? b.themes.filter((t) => typeof t === "string") : [];
@@ -261,7 +274,7 @@ const TYPES = {
   ".avif": "image/avif", ".ico": "image/x-icon", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg",
   ".wav": "audio/wav", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf",
   ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8",
-  ".wasm": "application/wasm",
+  ".wasm": "application/wasm", ".excalidraw": "application/json; charset=utf-8",
 };
 const typeOf = (p) => TYPES[path.extname(p).toLowerCase()] || "application/octet-stream";
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -275,9 +288,10 @@ function aliveServer(ws) {
 
 async function startServer(ws, port) {
   const clients = new Set();
-  const studio = await import(path.join(SKILL_DIR, "scripts", "studio.mjs"));
+  const studio = await import(pathToFileURL(path.join(SKILL_DIR, "scripts", "studio.mjs")).href);
+  const STUDIO_DIR = path.join(SKILL_DIR, "studio");
+  const page = (name) => fs.readFileSync(path.join(STUDIO_DIR, name), "utf8");
 
-  const shell = await import(path.join(SKILL_DIR, "scripts", "shell.mjs"));
   const emit = (event, data) => { for (const res of clients) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
   let timer = null, vtimer = null, lastPath = "";
   try {
@@ -297,9 +311,9 @@ async function startServer(ws, port) {
     });
   } catch { /* recursive watch unsupported: no live reload */ }
 
-  const readBody = (req) => new Promise((resolve, reject) => {
+  const readBody = (req, limit = 1e6) => new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on("data", (c) => { size += c.length; if (size > 1e6) { reject(new Error("too large")); req.destroy(); } else chunks.push(c); });
+    req.on("data", (c) => { size += c.length; if (size > limit) { reject(new Error("too large")); req.destroy(); } else chunks.push(c); });
     req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
     req.on("error", reject);
   });
@@ -324,6 +338,16 @@ async function startServer(ws, port) {
       if (p === "/__proto/vendor/dialkit.js") return send(200, fs.readFileSync(path.join(SKILL_DIR, "vendor", "dialkit", "dialkit.js")), TYPES[".js"]);
       if (p === "/__proto/vendor/dialkit.css") return send(200, fs.readFileSync(path.join(SKILL_DIR, "vendor", "dialkit", "dialkit.css")), TYPES[".css"]);
       if (p === "/favicon.ico") return send(200, studio.FAVICON_SVG, TYPES[".svg"]);
+      if (p.startsWith("/__proto/studio/")) {
+        const file = path.join(STUDIO_DIR, p.slice("/__proto/studio/".length));
+        if (!file.startsWith(STUDIO_DIR + path.sep) || !fs.existsSync(file)) return send(404, "Not found", TYPES[".txt"]);
+        return send(200, fs.readFileSync(file), typeOf(file));
+      }
+      if (p === "/__proto/api/workspace") return send(200, JSON.stringify({ path: ws, short: ws.replace(os.homedir(), "~"), version: VERSION }), TYPES[".json"]);
+      if (p === "/__proto/api/brand") {
+        const read = (f) => (fs.existsSync(path.join(ws, "brand", f)) ? fs.readFileSync(path.join(ws, "brand", f), "utf8") : "");
+        return send(200, JSON.stringify({ html: studio.md(read("BRAND.md")), tokens: studio.tokensFrom(read("tokens.css")), themes: brandThemes(ws) }), TYPES[".json"]);
+      }
       if (p === "/__proto/api/prototypes") return send(200, JSON.stringify(listPrototypes(ws)), TYPES[".json"]);
 
       let m = p.match(/^\/__proto\/api\/p\/([a-z0-9-]+)$/);
@@ -339,6 +363,37 @@ async function startServer(ws, port) {
         writeJSON(path.join(ws, "prototypes", m[1], "tune.json"), body);
         return send(200, "{}", TYPES[".json"]);
       }
+      m = p.match(/^\/__proto\/api\/capture\/([a-z0-9-]+)$/);
+      if (m) {
+        if (!exists(m[1])) return send(404, "No such prototype", TYPES[".txt"]);
+        const { launch } = await import(pathToFileURL(path.join(SKILL_DIR, "scripts", "browser.mjs")).href);
+        const b = await launch();
+        if (b.error) return send(503, "Can't take a screenshot: " + b.error, TYPES[".txt"]);
+        try {
+          const pg = await b.newPage();
+          const w = Math.min(Math.max(+url.searchParams.get("w") || 1280, 320), 2560), h = Math.min(Math.max(+url.searchParams.get("h") || 800, 320), 2000);
+          await pg.size(w, h);
+          const v = url.searchParams.get("v"), o = url.searchParams.get("o");
+          await pg.goto(`http://127.0.0.1:${server.address().port}/f/${m[1]}${v ? "@" + v : ""}/?proto-bare${o ? "&o=" + encodeURIComponent(o) : ""}`);
+          const theme = url.searchParams.get("theme"); let vars = {};
+          try { vars = JSON.parse(url.searchParams.get("tune") || "{}"); } catch {}
+          if (theme || Object.keys(vars).length) await pg.eval(`window.proto && (${JSON.stringify(theme)} && window.proto.theme(${JSON.stringify(theme)}), window.proto.tune({}, ${JSON.stringify(vars)})); new Promise((r) => setTimeout(r, 150))`);
+          return send(200, await pg.png(), "image/png");
+        } finally { await b.close(); }
+      }
+      m = p.match(/^\/__proto\/api\/sketch\/([a-z0-9-]+)$/);
+      if (m && req.method === "POST") {
+        if (!exists(m[1])) return send(404, "{}", TYPES[".json"]);
+        const body = JSON.parse(await readBody(req, 40e6));
+        const name = String(body.name || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "") || "sketch";
+        const dir = path.join(ws, "prototypes", m[1], "sketches");
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, name + ".excalidraw"), JSON.stringify({ ...body.scene, proto: { address: body.address || null, saved: new Date().toISOString() } }));
+        if (body.png) fs.writeFileSync(path.join(dir, name + ".png"), Buffer.from(String(body.png).replace(/^data:image\/png;base64,/, ""), "base64"));
+        return send(200, JSON.stringify({ name }), TYPES[".json"]);
+      }
+      m = p.match(/^\/__proto\/api\/sketches\/([a-z0-9-]+)$/);
+      if (m) return send(200, JSON.stringify(exists(m[1]) ? listSketches(ws, m[1]) : []), TYPES[".json"]);
       m = p.match(/^\/__proto\/zip\/([a-z0-9-]+)$/);
       if (m) {
         const slug = m[1];
@@ -349,16 +404,17 @@ async function startServer(ws, port) {
         return send(200, zip, "application/zip", { "Content-Disposition": `attachment; filename="${filename}"` });
       }
 
-      if (p === "/" || p === "/index.html") return send(200, studio.galleryPage({ ws, prototypes: listPrototypes(ws), version: VERSION }));
-      if (p === "/styles" || p === "/styles/") return send(200, studio.stylesPage({ ws, version: VERSION }));
+      if (p === "/" || p === "/index.html") return send(200, page("gallery.html"));
+      if (p === "/styles" || p === "/styles/") return send(200, page("brand.html"));
 
       // Studio: /p/<slug>[/vN][/<option>]
       m = p.match(/^\/p\/([a-z0-9-]+)(?:\/(v\d+))?(?:\/([a-z0-9]+))?\/?$/i);
       if (m) {
         const [, slug, version, option] = m;
-        if (!exists(slug)) return send(404, studio.notFoundPage(), "text/html; charset=utf-8");
+        if (!exists(slug)) return send(404, page("not-found.html"));
         const meta = readJSON(path.join(ws, "prototypes", slug, "proto.json"), {});
-        return send(200, shell.shellPage({ slug, title: meta.title || titleFromSlug(slug), version: version ? version.toLowerCase() : null, option: option ? option.toUpperCase() : null, studioVersion: VERSION }));
+        const state = { slug, version: version ? version.toLowerCase() : null, option: option ? option.toUpperCase() : null };
+        return send(200, page("shell.html").split("{{TITLE}}").join(escapeHtml(meta.title || titleFromSlug(slug))).split("{{STATE}}").join(JSON.stringify(state).replace(/</g, "\\u003c")));
       }
 
       // Frame, saved version: /f/<slug>@v<N>/...
@@ -382,7 +438,7 @@ async function startServer(ws, port) {
         base = path.join(ws, "prototypes", slug); rest = m[2];
       } else if (p.startsWith("/brand/")) {
         base = path.join(ws, "brand"); rest = p.slice("/brand".length);
-      } else return send(404, studio.notFoundPage(), "text/html; charset=utf-8");
+      } else return send(404, page("not-found.html"));
 
       if (rest.endsWith("/")) rest += "index.html";
       const full = path.join(base, rest);
@@ -504,6 +560,7 @@ Usage: node proto.mjs <command>
   versions <slug>            List a prototype's saved versions
   restore <slug> <vN>        Bring back an old version as a new version
   tune <slug>                Print the values set in the studio's Tune panel
+  sketches <slug>            List sketches and mark-ups: image path and the text in them
   zip <slug> [vN]            Export a version as a zip (works offline)
   open [slug] [--brand]      Start the studio if needed and open it in the browser
   url [slug]                 Like open, but only print the link
@@ -622,6 +679,19 @@ async function main() {
       const f = path.join(ws, "prototypes", args[0] || "", "tune.json");
       if (!args[0] || !fs.existsSync(f)) { out("No Tune values saved yet."); return; }
       out(fs.readFileSync(f, "utf8").trim());
+      return;
+    }
+
+    case "sketches": {
+      const ws = workspace();
+      const list = listSketches(ws, args[0] || "");
+      if (!list.length) { out("No sketches yet."); return; }
+      for (const s of list) {
+        out(`${s.name}${s.address ? " (on " + s.address + ")" : ""}\n  image: ${s.png}`);
+        if (s.texts.length) out("  text, top to bottom:\n" + [...s.texts].sort((a, b) => a.y - b.y || a.x - b.x).map((t) => `    - "${t.text}" at x ${t.x}, y ${t.y}`).join("\n"));
+        const shapes = Object.entries(s.shapes).map(([k, v]) => `${v} ${k}`).join(", ");
+        if (shapes) out("  shapes: " + shapes);
+      }
       return;
     }
 
