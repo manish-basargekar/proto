@@ -19,14 +19,14 @@
   <script>window.__protoStudio = {{STATE}};</script>
 </head>
 <body>
-  <!-- The prototype fills the window. The studio floats on top: Share and Tune on the left, the dock (movable) for everything else. -->
+  <!-- The prototype fills the window (or sits in a frame: View, or F). The studio floats on top: Share and DialKit top right, the dock (movable) for everything else. -->
   <main class="stage" id="stage">
     <div class="wrap" id="wrap"><iframe id="frame" title="{{TITLE}}"></iframe></div>
   </main>
 
   <div class="chrome" id="chrome">
-    <div class="left" id="left">
-      <button class="dbtn panel" id="b-share" popovertarget="m-share">Share<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg></button>
+    <div class="right" id="right">
+      <button class="dbtn solid" id="b-share" popovertarget="m-share">Share</button>
     </div>
 
     <div class="dock" id="dock" role="toolbar" aria-label="proto">
@@ -55,7 +55,7 @@
   </div>
 
   <div class="pop" popover id="m-view" aria-label="View">
-    <div class="field"><span>Size</span><div class="seg" role="group" aria-label="Size"><button data-size="wide">Wide</button><button data-size="tablet">Tablet</button><button data-size="phone">Phone</button></div></div>
+    <div class="field"><span>Show as</span><div class="seg" role="group" aria-label="Show as"><button data-size="full">Full screen</button><button data-size="desktop">Desktop</button><button data-size="tablet">Tablet</button><button data-size="phone">Phone</button></div></div>
     <div class="field" id="f-theme" hidden><span>Theme</span><div class="seg" role="group" aria-label="Theme" id="themes"></div></div>
     <div class="field" id="f-data" hidden><span>Data</span><div class="seg" role="group" aria-label="Data"><button data-set="demo">Demo</button><button data-set="worst">Worst case</button></div></div>
     <div class="field"><span>Motion</span><div class="seg" role="group" aria-label="Motion speed"><button data-speed="1">1×</button><button data-speed="0.25">¼×</button><button data-speed="0.1">0.1×</button></div></div>
@@ -74,6 +74,7 @@
     <div class="keyrow"><span>Replay · slow motion</span><kbd>R · S</kbd></div>
     <div class="keyrow"><span>Versions · Tune</span><kbd>V · T</kbd></div>
     <div class="keyrow"><span>Mark up · sketch</span><kbd>M · K</kbd></div>
+    <div class="keyrow"><span>Full screen · framed</span><kbd>F</kbd></div>
     <div class="keyrow"><span>Only the dock · nothing</span><kbd>H · ⇧H</kbd></div>
   </div>
 
@@ -84,7 +85,7 @@
     <a class="item" id="s-raw" target="_blank" rel="noreferrer"><span class="lab">Open on its own</span><small>new tab</small></a>
   </div>
 
-  <button class="dbtn panel show-chrome" id="show-chrome" hidden>Show controls</button>
+  <button class="dbtn show-chrome" id="show-chrome" hidden>Show controls</button>
 
   <section class="sketch" id="sketch" hidden aria-label="Sketch">
     <div class="sketch-bar">

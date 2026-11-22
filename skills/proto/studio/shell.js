@@ -1,5 +1,5 @@
-// proto studio. The prototype fills the window. Floating on top: Share and
-// DialKit's own Tune panel on the left; the dock (movable, collapsible) with
+// proto studio. The prototype fills the window (or a frame: F). Floating on top:
+// Share and DialKit's own Tune panel top right; the dock (movable, collapsible) with
 // where you are, the options, View, Draw and settings. Talks to the frame's
 // window.proto (runtime/runtime.js).
 (() => {
@@ -7,9 +7,9 @@ const S = window.__protoStudio;
 const $ = (id) => document.getElementById(id);
 const frame = $("frame"), wrap = $("wrap"), dock = $("dock");
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem("proto:" + k); localStorage.setItem("proto:" + k, v); } catch {} };
-const SIZES = { wide: null, tablet: [834, 1112], phone: [390, 844] };
+const SIZES = { full: null, desktop: [1280, 800], tablet: [834, 1112], phone: [390, 844] };
 let info = { versions: [], unsaved: false, themes: [] };
-let speed = 1, dataSet = "demo", size = LS("size") || "wide";
+let speed = 1, dataSet = "demo", size = SIZES[LS("size")] !== undefined ? LS("size") : "full";
 
 const proto = () => { try { return frame.contentWindow.proto; } catch { return null; } };
 const frameUrl = () => (S.version ? `/f/${S.slug}@${S.version}/` : `/f/${S.slug}/`) + (S.option ? "?o=" + S.option.toLowerCase() : "");
@@ -110,16 +110,23 @@ function renderTabs() {
 }
 
 // ---------- view ----------
+// Full screen, or a square frame at the real size, shrunk to fit between the top controls and the dock.
 function applySize() {
   press("[data-size]", (b) => b.dataset.size === size);
   const dims = SIZES[size];
-  wrap.classList.toggle("narrow", !!dims);
-  wrap.style.width = dims ? dims[0] + "px" : "";
-  wrap.style.height = dims ? `min(${dims[1]}px, 100%)` : "";
+  wrap.classList.toggle("framed", !!dims);
+  if (dims) {
+    const availW = innerWidth - 48, availH = innerHeight - 72 - 96;
+    const w = Math.max(240, Math.min(dims[0], availW, availH * dims[0] / dims[1]));
+    wrap.style.width = Math.round(w) + "px"; wrap.style.height = Math.round(w * dims[1] / dims[0]) + "px";
+    LS("framed", size);
+  } else { wrap.style.width = wrap.style.height = ""; }
   S.size = size;
   requestAnimationFrame(() => { const r = wrap.getBoundingClientRect(); S.frameWidth = Math.round(r.width); S.frameHeight = Math.round(r.height); });
   LS("size", size);
 }
+addEventListener("resize", () => { if (SIZES[size]) applySize(); });
+const toggleFrame = () => { size = size === "full" ? (SIZES[LS("framed")] ? LS("framed") : "desktop") : "full"; applySize(); };
 for (const b of document.querySelectorAll("[data-size]")) b.addEventListener("click", () => { size = b.dataset.size; applySize(); });
 function setSpeed(v) { speed = v; const p = proto(); if (p) p.speed(speed); press("[data-speed]", (b) => +b.dataset.speed === speed); }
 for (const b of document.querySelectorAll("[data-speed]")) b.addEventListener("click", () => setSpeed(+b.dataset.speed));
@@ -127,11 +134,11 @@ function setData(set) { dataSet = set; const p = proto(); if (p) p.setData(set);
 for (const b of document.querySelectorAll("[data-set]")) b.addEventListener("click", () => setData(b.dataset.set));
 function setTheme(t) { S.theme = t; LS("theme", t); const p = proto(); if (p) p.theme(t); press("[data-theme]", (b) => b.dataset.theme === t); }
 
-// ---------- Tune: DialKit's own floating panel, top left under Share ----------
+// ---------- Tune: DialKit's own floating panel, top right under Share ----------
 let dialRoot = null; const dials = new Map(); let tuneTimer = null;
 function mountDial() {
   if (dialRoot || !window.DialKit) return;
-  dialRoot = DialKit.createDialRoot({ position: "top-left", theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu", defaultOpen: LS("tune") === "1" });
+  dialRoot = DialKit.createDialRoot({ position: "top-right", theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu", defaultOpen: LS("tune") === "1" });
 }
 function flatten(config, values, prefix, out) {
   for (const [k, def] of Object.entries(config)) {
@@ -289,6 +296,7 @@ function handleKey(key) {
   else if (key === "t" || key === "T") toggleTune();
   else if (key === "k" || key === "K") sketch(false);
   else if (key === "m" || key === "M") sketch(true);
+  else if (key === "f" || key === "F") toggleFrame();
   else if (key === "h") toggleChrome("dock");
   else if (key === "H") toggleChrome("none");
   else return false;

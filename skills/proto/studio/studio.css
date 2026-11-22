@@ -2,16 +2,17 @@
    Uses --p-* variables so it never collides with a brand's own tokens. */
 *,*::before,*::after{box-sizing:border-box}*{margin:0;padding:0}
 :root{color-scheme:dark;
-  --p-bg:#161616;--p-surface:#212121;--p-text:rgba(255,255,255,.95);--p-muted:rgba(255,255,255,.6);--p-line:rgba(255,255,255,.1);--p-line-strong:rgba(255,255,255,.16);
-  --p-accent:#ffffff;--p-accent-text:#111111;--p-warn-bg:#3a3000;--p-warn:#ffe08a;--p-shadow:0 8px 32px rgba(0,0,0,.5);
-  --p-ui:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--p-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --p-r:14px;--p-r-sm:8px;--p-ease:.15s ease}
+  --p-bg:#000000;--p-surface:#0a0a0a;--p-text:#ededed;--p-muted:#a1a1a1;--p-line:#262626;--p-line-strong:#333333;
+  --p-accent:#ededed;--p-accent-text:#0a0a0a;--p-warn-bg:#3a3000;--p-warn:#ffe08a;--p-shadow:0 8px 30px rgba(0,0,0,.55);
+  --p-ui:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--p-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --p-r:12px;--p-r-sm:999px;--p-ease:.15s ease}
 :root[data-ui="light"]{color-scheme:light;
-  --p-bg:#f4f4f3;--p-surface:#fafafa;--p-text:rgba(0,0,0,.9);--p-muted:rgba(0,0,0,.55);--p-line:rgba(0,0,0,.1);--p-line-strong:rgba(0,0,0,.16);
-  --p-accent:#111111;--p-accent-text:#ffffff;--p-warn-bg:#fff4d1;--p-warn:#6b5200;--p-shadow:0 4px 20px rgba(0,0,0,.08)}
-@font-face{font-family:"Inter";font-style:normal;font-display:swap;font-weight:100 900;src:url("/__proto/vendor/inter/inter-latin-wght-normal.woff2") format("woff2-variations")}
+  --p-bg:#fafafa;--p-surface:#ffffff;--p-text:#171717;--p-muted:#666666;--p-line:#eaeaea;--p-line-strong:#dcdcdc;
+  --p-accent:#171717;--p-accent-text:#ffffff;--p-warn-bg:#fff4d1;--p-warn:#6b5200;--p-shadow:0 8px 30px rgba(0,0,0,.08)}
+@font-face{font-family:"Geist";font-style:normal;font-display:swap;font-weight:100 900;src:url("/__proto/vendor/geist/geist-latin-wght-normal.woff2") format("woff2-variations")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-display:swap;font-weight:100 900;src:url("/__proto/vendor/geist/geist-mono-latin-wght-normal.woff2") format("woff2-variations")}
 html{-webkit-text-size-adjust:100%}
-body{background:var(--p-bg);color:var(--p-text);font:14px/1.5 var(--p-ui);font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;min-height:100dvh}
+body{background:var(--p-bg);color:var(--p-text);font:14px/1.5 var(--p-ui);-webkit-font-smoothing:antialiased;min-height:100dvh}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--p-text);outline-offset:2px;border-radius:4px}
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--p-bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--p-line)}
