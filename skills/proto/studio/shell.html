@@ -32,8 +32,9 @@
         <span class="where-title">{{TITLE}}</span><span class="where-at" id="where-at"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg>
       </button>
       <div class="modes" role="tablist" aria-label="Mode" data-full>
-        <button role="tab" id="mode-proto" aria-selected="true">Prototype</button>
-        <button role="tab" id="mode-draw" aria-selected="false">Draw</button>
+        <span class="thumb" id="mode-thumb" aria-hidden="true"></span>
+        <button role="tab" id="mode-proto" aria-selected="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l9 5-4 1-1.5 4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Prototype</button>
+        <button role="tab" id="mode-draw" aria-selected="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Draw</button>
       </div>
       <!-- Prototype tools -->
       <div class="group" data-for="proto" data-full>

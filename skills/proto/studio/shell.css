@@ -134,10 +134,12 @@ body[data-chrome="none"] .chrome{display:none}
 html[data-ui] .dialkit-root{--dial-glass-bg:var(--s-panel);--dial-dropdown-bg:var(--s-pop);--dial-border:var(--s-border);--dial-border-hover:var(--s-border-strong);--dial-shadow:var(--s-shadow);--dial-backdrop-blur:0px;font-family:var(--s-font)}
 html[data-ui] .dialkit-panel-inner{border-radius:12px}
 
-/* Modes: the dock's middle changes; everything else stays */
-.modes{display:flex;gap:2px;padding:2px;margin:0 4px;border-radius:999px;background:var(--s-hover)}
-.modes button{height:28px;padding:0 12px;border-radius:999px;color:var(--s-muted);display:inline-flex;align-items:center;transition:color .15s ease,background-color .15s ease}
-.modes button[aria-selected="true"]{background:var(--s-active);color:var(--s-text);box-shadow:inset 0 0 0 1px var(--s-border-strong)}
+/* Modes (proto-studio v11 A · Depth): a white thumb slides under the selected mode */
+.modes{position:relative;display:flex;gap:2px;padding:2px;margin:0 4px;border-radius:999px;background:var(--s-hover)}
+.modes .thumb{position:absolute;top:2px;left:0;height:28px;border-radius:999px;background:var(--s-solid);transition:transform .2s var(--s-ease),width .2s var(--s-ease)}
+.modes button{position:relative;z-index:1;height:28px;padding:0 12px;gap:6px;border-radius:999px;color:var(--s-muted);display:inline-flex;align-items:center;transition:color .2s var(--s-ease)}
+.modes button svg{width:14px;height:14px}
+.modes button[aria-selected="true"]{color:var(--s-solid-text)}
 @media (hover:hover){.modes button:not([aria-selected="true"]):hover{color:var(--s-text)}}
 .group{display:flex;align-items:center;gap:2px;min-width:0}
 body:not([data-mode="draw"]) .group[data-for="draw"],body[data-mode="draw"] .group[data-for="proto"]{display:none}
@@ -150,7 +152,9 @@ body:not([data-mode="draw"]) .group[data-for="draw"],body[data-mode="draw"] .gro
 .kit{position:fixed;top:16px;right:16px;z-index:20;width:300px;max-height:calc(100dvh - 96px);display:flex;flex-direction:column;
   background:var(--s-panel);border:1px solid var(--s-border);border-radius:12px;box-shadow:var(--s-shadow);overflow:hidden}
 .kit.moved{right:auto}
-.kit-bar{display:flex;align-items:center;gap:6px;height:42px;padding:0 5px 0 4px;flex:none}
+.kit-bar{display:flex;align-items:center;gap:6px;height:42px;padding:0 5px 0 4px;flex:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.kit-bar .handle{cursor:grab}
+@media (hover:hover){.kit-bar:hover #kit-collapse{background:var(--s-hover)}}
 .kit-title{font-weight:600}
 .kit-sum{font:400 12px/1 var(--s-mono);color:var(--s-muted);margin-left:auto;display:none}
 .kit #kit-collapse{margin-left:auto;color:var(--s-muted)}
@@ -169,26 +173,11 @@ body[data-mode="draw"] .kit{display:none}
 .kit .dialkit-panel-section-toolbar-clip,.kit .dialkit-panel-toolbar{display:none}
 
 /* Draw: Excalidraw fills the window, under the dock */
-.sketch{position:fixed;inset:0;z-index:15;background:var(--s-panel)}
+.sketch{position:fixed;inset:0;z-index:15;background:var(--s-panel);transform-origin:50% 60%}
+.stage{transform-origin:50% 45%}
 .sketch-canvas{position:absolute;inset:0}
 .sketch-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--s-muted)}
 
-/* Switching modes (View Transitions): the prototype sinks back, the canvas rises in, the dock reshapes */
-.stage{view-transition-name:stage}
-.sketch{view-transition-name:canvas}
-.dock{view-transition-name:dock}
-::view-transition-old(root),::view-transition-new(root){animation:none}
-::view-transition-group(dock){animation-duration:.3s;animation-timing-function:var(--s-ease)}
-::view-transition-old(dock),::view-transition-new(dock){animation-duration:.2s;height:100%}
-html[data-vt="to-draw"]::view-transition-old(stage){animation:.26s var(--s-ease) both vt-sink}
-html[data-vt="to-draw"]::view-transition-new(canvas){animation:.3s var(--s-ease) both vt-rise}
-html[data-vt="to-proto"]::view-transition-old(canvas){animation:.22s var(--s-ease) both vt-drop}
-html[data-vt="to-proto"]::view-transition-new(stage){animation:.3s var(--s-ease) both vt-lift}
-@keyframes vt-sink{to{opacity:0;transform:scale(.94)}}
-@keyframes vt-rise{from{opacity:0;transform:translateY(32px)}}
-@keyframes vt-drop{to{opacity:0;transform:translateY(32px)}}
-@keyframes vt-lift{from{opacity:0;transform:scale(.94)}}
-
-@media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:720px){.where{max-width:40vw}}
 #versions{width:340px}

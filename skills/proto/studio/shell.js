@@ -210,7 +210,8 @@ function setKit(collapsed) {
   if (kit.classList.contains("moved")) { const r = kit.getBoundingClientRect(); placeEl(kit, { x: r.left, y: r.top }); }
 }
 const toggleTune = () => setKit(!$("kit").hasAttribute("data-collapsed"));
-$("kit-collapse").addEventListener("click", toggleTune);
+// The whole bar collapses and expands the panel; the grip only drags.
+document.querySelector(".kit-bar").addEventListener("click", (e) => { if (!e.target.closest("#kit-handle")) toggleTune(); });
 
 // ---------- appearance (proto's own UI) ----------
 function setUi(mode) {
@@ -262,6 +263,7 @@ function setCollapsed(on) {
   c.setAttribute("aria-label", c.title);
   LS("collapsed", on ? "1" : "0");
   if (dock.classList.contains("moved")) { const r = dock.getBoundingClientRect(); placeDock({ x: r.left, y: r.top }); }
+  if (!on && typeof placeThumb === "function") requestAnimationFrame(() => placeThumb(false));
 }
 $("collapse").addEventListener("click", () => setCollapsed(!dock.hasAttribute("data-collapsed")));
 setCollapsed(LS("collapsed") === "1");
@@ -279,21 +281,52 @@ setChrome("all");
 // ---------- modes: Prototype and Draw share the layout; the dock's middle changes ----------
 S.mode = "proto";
 document.body.dataset.mode = "proto";
+// Depth (proto-studio v11 A): the prototype recedes, the canvas comes forward; the thumb slides; the dock reshapes.
+const EASE_OUT = "cubic-bezier(.23,1,.32,1)";
+function placeThumb(animate = true) {
+  const thumb = $("mode-thumb"), on = $(S.mode === "draw" ? "mode-draw" : "mode-proto");
+  if (!thumb || !on.offsetWidth) return;
+  if (!animate) thumb.style.transition = "none";
+  thumb.style.width = on.offsetWidth + "px";
+  thumb.style.transform = `translateX(${on.offsetLeft - 2}px)`;
+  if (!animate) requestAnimationFrame(() => (thumb.style.transition = ""));
+}
+let switching = false;
 async function setMode(mode) {
-  if (mode === S.mode) return;
+  if (mode === S.mode || switching) return;
   if (S.mode === "draw" && S.beforeLeaveDraw) await S.beforeLeaveDraw();
   closePops();
-  const run = () => {
-    document.body.dataset.mode = mode; S.mode = mode;
-    $("sketch").hidden = mode !== "draw";
-    $("mode-proto").setAttribute("aria-selected", String(mode === "proto"));
-    $("mode-draw").setAttribute("aria-selected", String(mode === "draw"));
-  };
+  switching = true;
+  const toDraw = mode === "draw", stage = $("stage"), canvas = $("sketch");
+  const w0 = dock.getBoundingClientRect().width;
+  document.body.dataset.mode = mode; S.mode = mode;
+  $("mode-proto").setAttribute("aria-selected", String(!toDraw));
+  $("mode-draw").setAttribute("aria-selected", String(toDraw));
+  placeThumb();
+  const w1 = dock.getBoundingClientRect().width;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!document.startViewTransition || reduce) { run(); return; }
-  document.documentElement.dataset.vt = mode === "draw" ? "to-draw" : "to-proto";
-  const t = document.startViewTransition(run);
-  try { await t.finished; } finally { delete document.documentElement.dataset.vt; }
+  if (reduce) { canvas.hidden = !toDraw; switching = false; return; }
+  dock.style.overflow = "hidden";
+  dock.animate([{ width: w0 + "px" }, { width: w1 + "px" }], { duration: 280, easing: EASE_OUT }).finished.then(() => (dock.style.overflow = ""), () => (dock.style.overflow = ""));
+  const tools = dock.querySelector(`.group[data-for="${mode}"]`);
+  if (tools) tools.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 80, easing: "ease", fill: "backwards" });
+  let anims;
+  if (toDraw) {
+    canvas.hidden = false;
+    anims = [
+      stage.animate([{ opacity: 1, transform: "scale(1)", filter: "blur(0)" }, { opacity: 0, transform: "scale(.9)", filter: "blur(6px)" }], { duration: 320, easing: EASE_OUT, fill: "forwards" }),
+      canvas.animate([{ opacity: 0, transform: "scale(1.04)" }, { opacity: 1, transform: "scale(1)" }], { duration: 320, easing: EASE_OUT }),
+    ];
+  } else {
+    anims = [
+      canvas.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.04)" }], { duration: 240, easing: EASE_OUT, fill: "forwards" }),
+      stage.animate([{ opacity: 0, transform: "scale(.9)", filter: "blur(6px)" }, { opacity: 1, transform: "scale(1)", filter: "blur(0)" }], { duration: 320, easing: EASE_OUT }),
+    ];
+  }
+  await Promise.all(anims.map((a) => a.finished.catch(() => {})));
+  if (!toDraw) canvas.hidden = true;
+  for (const a of anims) a.cancel();
+  switching = false;
 }
 S.setMode = setMode;
 const sketch = (markup) => (S.openSketch ? S.openSketch({ markup }) : setMode("draw"));
@@ -362,5 +395,8 @@ if (window.EventSource) {
 }
 
 applySize(); setSpeed(1); setData("demo"); setKit(LS("kit") === "0");
+requestAnimationFrame(() => placeThumb(false));
+addEventListener("resize", () => placeThumb(false));
+document.fonts && document.fonts.ready.then(() => placeThumb(false));
 fetchInfo().then(load);
 })();
