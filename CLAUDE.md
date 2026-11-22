@@ -13,7 +13,7 @@ Status (2026-11-22): **v0.3**: studio pages are plain files in `skills/proto/stu
 - Every instruction file follows `docs/WRITING.md`; Manish reviews every word, so no filler.
 - Install route: `npx skills add manish-basargekar/proto -g -y` (vercel-labs `skills` CLI; installs into Claude Code `~/.claude/skills` and Codex `~/.agents/skills`). Also a Claude Code plugin + marketplace in `.claude-plugin/` (no `version`, so every push is an update; `claude plugin validate .` must pass).
 - Everything the AI runs goes through `skills/proto/scripts/proto.mjs` (no deps, Node 18+ and git). Shared behaviour lives in the skill (runtime, studio, templates), never copied into workspaces, so updates reach everyone. Only `templates/` is copied, at `init` / `new`.
-- Test with `PROTO_HOME=<scratch dir>` so the real `~/.proto` and `~/Prototypes` are never touched. The Playwright MCP only advances animations while driven: call `document.getAnimations().forEach(a=>a.finish())` before screenshots.
+- Test with `PROTO_HOME=<scratch dir>` so the real `~/.proto` and `~/Prototypes` are never touched (the default workspace becomes `<scratch dir>/Prototypes`). The detached studio server logs to `~/.proto/server.log`. The Playwright MCP only advances animations while driven: call `document.getAnimations().forEach(a=>a.finish())` before screenshots.
 - Versions are annotated git tags `<slug>@vN` in the workspace repo; `restore` saves unsaved work first, then makes the old version the newest. Zip = the version's `prototypes/<slug>` + `brand/`, runtime inlined, own zip writer.
 
 ## Decisions so far (2026-11-22)

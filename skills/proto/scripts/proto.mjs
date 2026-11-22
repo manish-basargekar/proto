@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIG_DIR = process.env.PROTO_HOME || path.join(os.homedir(), ".proto");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
-const DEFAULT_WORKSPACE = path.join(os.homedir(), "Prototypes");
+const DEFAULT_WORKSPACE = process.env.PROTO_HOME ? path.join(process.env.PROTO_HOME, "Prototypes") : path.join(os.homedir(), "Prototypes");
 const DEFAULT_PORT = 4848;
 const VERSION = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "proto.json"), "utf8")).version;
 
@@ -50,12 +50,13 @@ function workspace({ required = true } = {}) {
   return null;
 }
 
-function copyDir(src, dest, vars = {}) {
+// Copies a template folder, never overwriting; returns the files it created.
+function copyDir(src, dest, vars = {}, created = []) {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     const name = entry.name === "_gitignore" ? ".gitignore" : entry.name;
     const s = path.join(src, entry.name), d = path.join(dest, name);
-    if (entry.isDirectory()) { copyDir(s, d, vars); continue; }
+    if (entry.isDirectory()) { copyDir(s, d, vars, created); continue; }
     if (fs.existsSync(d)) continue; // never overwrite the user's files
     let text = fs.readFileSync(s);
     if (/\.(html|md|css|json|js)$/.test(name)) {
@@ -64,7 +65,9 @@ function copyDir(src, dest, vars = {}) {
       text = Buffer.from(t);
     }
     fs.writeFileSync(d, text);
+    created.push(d);
   }
+  return created;
 }
 
 function titleFromSlug(slug) { return slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()); }
@@ -292,10 +295,12 @@ async function startServer(ws, port) {
   const STUDIO_DIR = path.join(SKILL_DIR, "studio");
   const page = (name) => fs.readFileSync(path.join(STUDIO_DIR, name), "utf8");
 
-  const emit = (event, data) => { for (const res of clients) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+  const emit = (event, data) => {
+    for (const res of clients) { try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch { clients.delete(res); } }
+  };
   let timer = null, vtimer = null, lastPath = "";
   try {
-    fs.watch(ws, { recursive: true }, (_e, file) => {
+    const watcher = fs.watch(ws, { recursive: true }, (_e, file) => {
       if (!file) return;
       const p = file.split(path.sep).join("/");
       if (p.startsWith(".git/")) {
@@ -309,6 +314,7 @@ async function startServer(ws, port) {
       clearTimeout(timer);
       timer = setTimeout(() => emit("change", { path: lastPath }), 80);
     });
+    watcher.on("error", (e) => process.stderr.write(`proto: file watch error: ${e.message}\n`));
   } catch { /* recursive watch unsupported: no live reload */ }
 
   const readBody = (req, limit = 1e6) => new Promise((resolve, reject) => {
@@ -331,7 +337,7 @@ async function startServer(ws, port) {
       if (p === "/__proto/events") {
         res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
         res.write("retry: 1000\n\n");
-        clients.add(res); req.on("close", () => clients.delete(res));
+        clients.add(res); req.on("close", () => clients.delete(res)); res.on("error", () => clients.delete(res));
         return;
       }
       if (p === "/__proto/runtime.js") return send(200, runtimeSource(), TYPES[".js"]);
@@ -456,8 +462,9 @@ async function startServer(ws, port) {
         if (url.searchParams.has("proto-thumb")) return send(200, html); // gallery thumbnails: no chrome
         return send(200, injectRuntime(html, { mode: "frame" }));
       }
-      res.writeHead(200, { "Content-Type": typeOf(full), "Cache-Control": "no-store" });
-      fs.createReadStream(full).pipe(res);
+      const stream = fs.createReadStream(full);
+      stream.on("open", () => { res.writeHead(200, { "Content-Type": typeOf(full), "Cache-Control": "no-store" }); stream.pipe(res); });
+      stream.on("error", () => { if (!res.headersSent) send(404, "Not found", "text/plain; charset=utf-8"); else res.destroy(); });
     } catch (err) {
       res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("proto server error: " + (err && err.message));
@@ -473,6 +480,9 @@ async function startServer(ws, port) {
     try { await tryListen(chosen); break; }
     catch (e) { if (e.code !== "EADDRINUSE") throw e; chosen++; }
   }
+  // Last resort: one bad request must never take the studio down. Log it and keep serving.
+  const logError = (e) => process.stderr.write(`proto: ${new Date().toISOString()} ${(e && e.stack) || e}\n`);
+  process.on("uncaughtException", logError); process.on("unhandledRejection", logError);
   writeJSON(serverFile(), { pid: process.pid, port: chosen, workspace: ws, url: `http://127.0.0.1:${chosen}` });
   out(`proto studio running at http://127.0.0.1:${chosen}  (workspace: ${ws})`);
   const cleanup = () => { const s = readJSON(serverFile()); if (s && s.pid === process.pid) fs.rmSync(serverFile(), { force: true }); process.exit(0); };
@@ -482,16 +492,21 @@ async function startServer(ws, port) {
 async function ensureServer(ws) {
   const alive = aliveServer(ws);
   if (alive) return alive;
+  const log = path.join(CONFIG_DIR, "server.log");
+  fs.mkdirSync(CONFIG_DIR, { recursive: true });
+  try { if (fs.statSync(log).size > 1e6) fs.rmSync(log); } catch {}
+  const fd = fs.openSync(log, "a");
   const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve"], {
-    detached: true, stdio: "ignore", env: { ...process.env, PROTO_WORKSPACE: ws },
+    detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, PROTO_WORKSPACE: ws },
   });
+  fs.closeSync(fd);
   child.unref();
   for (let i = 0; i < 50; i++) {
     await new Promise((r) => setTimeout(r, 100));
     const s = aliveServer(ws);
     if (s) return s;
   }
-  fail("the studio server didn't start. Run `proto.mjs serve` to see why.");
+  fail(`the studio server didn't start. See ${log}, or run \`proto.mjs serve\` to see why.`);
 }
 
 function openInBrowser(url) {
@@ -584,11 +599,13 @@ async function main() {
     case "init": {
       const target = path.resolve((args[0] || DEFAULT_WORKSPACE).replace(/^~(?=$|\/)/, os.homedir()));
       const existing = fs.existsSync(path.join(target, "proto.workspace.json"));
-      copyDir(path.join(SKILL_DIR, "templates", "workspace"), target, { CREATED: new Date().toISOString() });
+      const created = copyDir(path.join(SKILL_DIR, "templates", "workspace"), target, { CREATED: new Date().toISOString() });
       fs.mkdirSync(path.join(target, "prototypes"), { recursive: true });
       if (!fs.existsSync(path.join(target, ".git"))) git(target, ["init", "-q", "-b", "main"]);
       ensureIdentity(target);
-      git(target, ["add", "-A"]);
+      // A new workspace commits everything; an existing one only the template files just added, never the user's unsaved work.
+      if (!existing) git(target, ["add", "-A"]);
+      else if (created.length) git(target, ["add", "--", ...created.map((f) => path.relative(target, f))]);
       if (git(target, ["diff", "--cached", "--name-only"])) git(target, ["commit", "-q", "-m", existing ? "Update workspace files" : "Create proto workspace"]);
       writeJSON(CONFIG_FILE, { ...readJSON(CONFIG_FILE, {}), workspace: target });
       out(`${existing ? "Workspace already set up" : "Workspace created"}: ${target}`);

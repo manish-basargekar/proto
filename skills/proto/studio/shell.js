@@ -16,7 +16,7 @@ const frameUrl = () => (S.version ? `/f/${S.slug}@${S.version}/` : `/f/${S.slug}
 const pageUrl = () => `/p/${S.slug}` + (S.version ? "/" + S.version : "") + (S.option ? "/" + S.option.toLowerCase() : "");
 const shownVersion = () => S.version || (info.unsaved ? null : (info.versions[0] || {}).version) || null;
 const address = () => [S.slug, shownVersion(), S.option].filter(Boolean).join(" ");
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 1800); }
+function toast(msg, ms = 1800) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); if (ms) toast.t = setTimeout(() => (t.hidden = true), ms); }
 S.toast = toast;
 function ago(iso) { const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return "just now"; const u = [[60, "min"], [3600, "hr"], [86400, "day"], [604800, "wk"]]; let d = u[0]; for (const x of u) if (s >= x[0]) d = x; return Math.floor(s / d[0]) + " " + d[1] + " ago"; }
 const press = (sel, on) => { for (const b of document.querySelectorAll(sel)) b.setAttribute("aria-pressed", String(on(b))); };
@@ -392,6 +392,13 @@ if (window.EventSource) {
     clearTimeout(t2); t2 = setTimeout(fetchInfo, 400);
   });
   es.addEventListener("versions", () => { clearTimeout(t2); t2 = setTimeout(fetchInfo, 300); });
+  // If the studio server stops, say so (and keep saying it) instead of failing silently; refresh when it's back.
+  let down = null, wasDown = false;
+  es.addEventListener("error", () => { down = down || setTimeout(() => { wasDown = true; toast("The studio stopped. Ask your AI to open the prototype again.", 0); }, 3000); });
+  es.addEventListener("open", () => {
+    clearTimeout(down); down = null;
+    if (wasDown) { wasDown = false; toast("Studio back"); frame.src = frameUrl(); fetchInfo(); }
+  });
 }
 
 applySize(); setSpeed(1); setData("demo"); setKit(LS("kit") === "0");
