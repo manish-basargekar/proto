@@ -127,6 +127,7 @@ for (const b of document.querySelectorAll("[data-set]")) b.addEventListener("cli
 function setTheme(t) { S.theme = t; LS("theme", t); const p = proto(); if (p) p.theme(t); press("[data-theme]", (b) => b.dataset.theme === t); }
 
 // ---------- Tune: DialKit's own floating panel, top right under Share ----------
+const SHARE_LINK = false; // Share link (Cloudflare Pages, proto share) works; hidden until we turn it on.
 let dialRoot = null, shareKit = null; const dials = new Map(); let tuneTimer = null;
 function share(action) {
   const v = S.version || (info.versions[0] || {}).version;
@@ -161,7 +162,7 @@ function mountDial() {
   if (dialRoot || !window.DialKit) return;
   dialRoot = DialKit.createDialRoot({ mode: "inline", target: $("kit-body"), theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu" });
   if (!shareKit) shareKit = DialKit.createDialKit("Share", {
-    link: { type: "action", label: "Share link" },
+    ...(SHARE_LINK ? { link: { type: "action", label: "Share link" } } : {}),
     zip: { type: "action", label: "Download zip" },
     raw: { type: "action", label: "Open on its own" },
   }, { id: "proto:share", onAction: share });

@@ -1,6 +1,6 @@
 # proto
 
-HTML prototypes with Claude and Codex. Describe what you want; proto asks what it needs to know, builds it on your brand, saves every version, and gives you a link or a zip to share. Runs locally, on the Claude or Codex plan you already have.
+HTML prototypes with Claude and Codex. Describe what you want; proto asks what it needs to know, builds it on your brand, saves every version, and gives you a zip to share. Runs locally, on the Claude or Codex plan you already have.
 
 Homepage: https://proto.mnsh.me (source in `site/index.html`). Private testing with the Alt Carbon design team.
 

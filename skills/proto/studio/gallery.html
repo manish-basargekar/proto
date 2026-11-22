@@ -27,16 +27,16 @@
 
   <template id="card">
     <article class="card">
-      <a class="thumb" tabindex="-1" aria-hidden="true"><iframe loading="lazy" title="" tabindex="-1"></iframe></a>
-      <div class="body">
-        <a class="title"></a>
-        <div class="meta"></div>
-        <div class="actions"><a class="btn primary" data-open>Open</a><a class="btn" data-zip download>Download zip</a></div>
-        <details hidden><summary></summary><ul class="versions"></ul></details>
+      <div class="thumb"><iframe loading="lazy" title="" tabindex="-1" aria-hidden="true"></iframe><span class="badge" hidden>Unsaved changes</span></div>
+      <div class="line">
+        <div class="txt"><a class="title"></a><span class="meta"></span></div>
+        <button class="more" type="button" aria-expanded="false"></button>
       </div>
+      <div class="menu" popover role="menu"></div>
     </article>
   </template>
 
+  <script src="/__proto/studio/icons.js"></script>
   <script src="/__proto/studio/events.js"></script>
   <script src="/__proto/studio/common.js"></script>
   <script src="/__proto/studio/gallery.js"></script>

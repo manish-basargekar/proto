@@ -1,14 +1,16 @@
 // Shared by the gallery and the Brand tab.
 try { document.documentElement.dataset.ui = localStorage.getItem("proto:ui") || "dark"; } catch {}
 window.protoStudio = {
-  ago(iso) {
+  // "45 minutes ago"; short: "45 min ago".
+  ago(iso, short) {
     if (!iso) return "";
     const s = (Date.now() - new Date(iso).getTime()) / 1000;
     if (s < 60) return "just now";
-    const units = [[60, "minute"], [3600, "hour"], [86400, "day"], [604800, "week"], [2629800, "month"], [31557600, "year"]];
-    let [div, name] = units[0];
-    for (const u of units) if (s >= u[0]) [div, name] = u;
+    const units = [[60, "minute", "min"], [3600, "hour", "hr"], [86400, "day", "day"], [604800, "week", "wk"], [2629800, "month", "mo"], [31557600, "year", "yr"]];
+    let [div, name, abbr] = units[0];
+    for (const u of units) if (s >= u[0]) [div, name, abbr] = u;
     const n = Math.floor(s / div);
+    if (short && abbr !== name) return `${n} ${abbr} ago`;
     return `${n} ${name}${n === 1 ? "" : "s"} ago`;
   },
   async workspace() {
