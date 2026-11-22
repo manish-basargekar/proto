@@ -6,7 +6,7 @@ Named **proto** (2026-11-22). Repo: `manish-basargekar/proto` (private). Homepag
 
 A prototyping tool for designers who build prototypes by chatting with Claude (Claude desktop / Claude Code) or Codex (Codex desktop). Goal: the best prototyping tool available. First users: Manish's internal design team at Alt Carbon; later possibly a product or open source.
 
-Status (2026-11-22): **v0.3**: studio pages are plain files in `skills/proto/studio/` (gallery, Brand tab, prototype view, sketch); Sketch and Mark up use Excalidraw (MIT, loaded from esm.sh) and save `.excalidraw` + `.png` to `prototypes/<slug>/sketches/` (`proto sketches <slug>`); references add interface.md (Vercel + Rauno guidelines) and decisive, pinned libraries.md. Annotation tools considered and not used: Agentation (PolyForm Shield, React-only), react-grab (copy-to-chat only), Stagewise (AGPL). Open question for Manish: the Full / One / Empty control in stress.md.
+Status (2026-11-22): **v0.3**: studio pages are plain files in `skills/proto/studio/` (gallery, Brand tab, prototype view, sketch); Sketch and Mark up use Excalidraw (MIT, loaded from esm.sh) and save `.excalidraw` + `.png` to `prototypes/<slug>/sketches/` (`proto sketches <slug>`); references add interface.md (Vercel + Rauno guidelines) and decisive, pinned libraries.md. Annotation tools considered and not used: Agentation (PolyForm Shield, React-only), react-grab (copy-to-chat only), Stagewise (AGPL). Open question for Manish: the Full / One / Empty control in stress.md. Dogfooding: the studio itself is being designed in ~/Prototypes (proto-studio for layout, studio-style for style); a new round on a new axis is a new prototype (explore.md).
 
 ## Building it
 
