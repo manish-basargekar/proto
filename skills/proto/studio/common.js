@@ -14,7 +14,7 @@ window.protoStudio = {
   async workspace() {
     const w = await (await fetch("/__proto/api/workspace")).json();
     for (const el of document.querySelectorAll("[data-workspace]")) { el.textContent = w.short; el.title = w.path; }
-    for (const el of document.querySelectorAll("[data-footer]")) el.textContent = `proto ${w.version} · by Alt Carbon Design`;
+    for (const el of document.querySelectorAll("[data-footer]")) el.textContent = `proto ${w.version}`;
     return w;
   },
   reloadOnChange(fn, wait = 400) {

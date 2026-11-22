@@ -8,6 +8,7 @@ import path from "node:path";
 import os from "node:os";
 import http from "node:http";
 import zlib from "node:zlib";
+import crypto from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -22,6 +23,8 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "proto.json"), "
 
 const out = (s = "") => process.stdout.write(s + "\n");
 function fail(msg, code = 1) { process.stderr.write("proto: " + msg + "\n"); process.exit(code); }
+// For code the studio server also runs: throw this instead of fail(), so a bad request can't stop the server.
+class UserError extends Error { constructor(msg, code = 1) { super(msg); this.code = code; } }
 
 function readJSON(file, fallback = null) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; }
@@ -33,8 +36,8 @@ function writeJSON(file, data) {
 
 function git(ws, args, opts = {}) {
   const r = spawnSync("git", args, { cwd: ws, encoding: opts.buffer ? "buffer" : "utf8", maxBuffer: 256 * 1024 * 1024 });
-  if (r.error) fail("git is not installed. Install it (macOS: run `xcode-select --install`) and try again.");
-  if (r.status !== 0 && !opts.allowFail) fail(`git ${args.join(" ")} failed:\n${(r.stderr || "").toString().trim()}`);
+  if (r.error) throw new UserError("git is not installed. Install it (macOS: run `xcode-select --install`) and try again.");
+  if (r.status !== 0 && !opts.allowFail) throw new UserError(`git ${args.join(" ")} failed:\n${(r.stderr || "").toString().trim()}`);
   if (opts.buffer) return r.stdout;
   return opts.raw ? (r.stdout || "") : (r.stdout || "").trim();
 }
@@ -237,35 +240,129 @@ function filesAt(ws, slug, tag) {
   return result;
 }
 
-function buildZip(ws, slug, versionArg) {
+function pickVersion(ws, slug, versionArg) {
+  if (!slugOk(slug) || !fs.existsSync(path.join(ws, "prototypes", slug))) throw new UserError(`there's no prototype called ${slug}.`);
   const versions = allTags(ws)[slug] || [];
-  let v;
   if (versionArg) {
-    v = versions.find((x) => x.version === versionArg || String(x.n) === String(versionArg).replace(/^v/, ""));
-    if (!v) fail(`${slug} has no version ${versionArg}. Saved versions: ${versions.map((x) => x.version).join(", ") || "none"}.`);
-  } else {
-    v = versions[0];
-    if (!v) fail(`${slug} has no saved version yet. Save it first: proto.mjs save ${slug} "<what it is>"`, 2);
-    if (dirtyPaths(ws).some((p) => p.startsWith(`prototypes/${slug}/`)))
-      fail(`${slug} has unsaved changes since ${v.version}. Save first (proto.mjs save ${slug} "<what changed>") or pass a version.`, 2);
+    const v = versions.find((x) => x.version === versionArg || String(x.n) === String(versionArg).replace(/^v/, ""));
+    if (!v) throw new UserError(`${slug} has no version ${versionArg}. Saved versions: ${versions.map((x) => x.version).join(", ") || "none"}.`);
+    return v;
   }
+  const v = versions[0];
+  if (!v) throw new UserError(`${slug} has no saved version yet. Save it first: proto.mjs save ${slug} "<what it is>"`, 2);
+  if (dirtyPaths(ws).some((p) => p.startsWith(`prototypes/${slug}/`)))
+    throw new UserError(`${slug} has unsaved changes since ${v.version}. Save first (proto.mjs save ${slug} "<what changed>") or pass a version.`, 2);
+  return v;
+}
+
+// A saved version as files that work anywhere: the prototype and brand/, runtime inlined.
+function bundle(ws, slug, v) {
   const meta = readJSON(path.join(ws, "prototypes", slug, "proto.json"), {});
   const title = meta.title || titleFromSlug(slug);
-  const root = `${slug}-${v.version}`;
   const files = filesAt(ws, slug, v.tag).map((f) => {
     let data = f.data;
     if (f.path.startsWith(`prototypes/${slug}/`) && f.path.endsWith(".html"))
       data = Buffer.from(injectRuntime(data.toString("utf8"), { mode: "zip" }));
-    return { name: `${root}/${f.path}`, data, date: new Date(v.date) };
+    return { path: f.path, data };
   });
+  return { title, files, entry: `prototypes/${slug}/` };
+}
+
+function buildZip(ws, slug, versionArg) {
+  const v = pickVersion(ws, slug, versionArg);
+  const { title, files } = bundle(ws, slug, v);
+  const root = `${slug}-${v.version}`;
+  const entries = files.map((f) => ({ name: `${root}/${f.path}`, data: f.data, date: new Date(v.date) }));
   const entry = `prototypes/${slug}/index.html`;
-  files.unshift({ name: `${root}/Open ${title}.html`, data: Buffer.from(
+  entries.unshift({ name: `${root}/Open ${title}.html`, data: Buffer.from(
     `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title><meta http-equiv="refresh" content="0; url=${encodeURI(entry)}"><a href="${encodeURI(entry)}">Open ${escapeHtml(title)}</a>\n`) });
-  files.push({ name: `${root}/README.txt`, data: Buffer.from(
+  entries.push({ name: `${root}/README.txt`, data: Buffer.from(
     `${title} (${v.version}: ${v.label})\n\nOpen "Open ${title}.html" in a browser. Works offline.\n` +
-    `Made with proto ${VERSION}, by Alt Carbon Design. https://proto.mnsh.me\n`) });
-  const zip = makeZip(files);
-  return { zip, filename: `${root}.zip`, version: v };
+    `Made with proto ${VERSION}. https://proto.mnsh.me\n`) });
+  return { zip: makeZip(entries), filename: `${root}.zip`, version: v };
+}
+
+// ---------- share (Cloudflare Pages, on the designer's own Cloudflare login) ----------
+// One Pages project per designer; each shared version is a branch deploy with its own URL.
+// Links are public: anyone with the URL can open them. A version shared twice keeps its first link.
+
+function runCmd(cmd, args, opts = {}) {
+  return new Promise((resolve) => {
+    let out = "";
+    const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], ...opts });
+    child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
+    child.on("error", (e) => resolve({ code: 127, out: String(e.message) }));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+
+function wranglerCmd() {
+  if (spawnSync("wrangler", ["--version"], { stdio: "ignore" }).status === 0) return ["wrangler", []];
+  const npx = path.join(path.dirname(process.execPath), process.platform === "win32" ? "npx.cmd" : "npx");
+  return [fs.existsSync(npx) ? npx : "npx", ["-y", "wrangler@4"]];
+}
+
+function shareProblem(out) {
+  if (/wrangler login|not authenticated|not logged in|CLOUDFLARE_API_TOKEN|Authentication error/i.test(out))
+    return "Sign in to Cloudflare once: run `npx wrangler login` in Terminal, then share again.";
+  if (/more than one account/i.test(out))
+    return `Your Cloudflare login has more than one account. Add "account": "<account id>" under "share" in ${CONFIG_FILE}.`;
+  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|fetch failed/i.test(out)) return "Couldn't reach Cloudflare. Check the internet connection and try again.";
+  return "Cloudflare didn't accept the deploy:\n" + out.trim().split("\n").slice(-6).join("\n");
+}
+
+const sharing = new Map();
+function shareVersion(ws, slug, versionArg) {
+  const v = pickVersion(ws, slug, versionArg);
+  const key = `${slug}@${v.version}`;
+  if (!sharing.has(key)) sharing.set(key, doShare(ws, slug, v).finally(() => sharing.delete(key)));
+  return sharing.get(key);
+}
+
+async function doShare(ws, slug, v) {
+  const sharesFile = path.join(ws, ".proto", "shares.json");
+  const shares = readJSON(sharesFile, {});
+  const key = `${slug}@${v.version}`;
+  if (shares[key]) return { url: shares[key].url, version: v.version, reused: true };
+
+  const cfg = readJSON(CONFIG_FILE, {});
+  const share = { project: "proto-" + crypto.randomBytes(3).toString("hex"), ...(cfg.share || {}) };
+  const env = { ...process.env, CI: "true", WRANGLER_SEND_METRICS: "false" };
+  if (share.account) env.CLOUDFLARE_ACCOUNT_ID = share.account;
+  const [cmd, pre] = wranglerCmd();
+
+  const createProject = async () => {
+    const r = await runCmd(cmd, [...pre, "pages", "project", "create", share.project, "--production-branch", "main"], { cwd: ws, env });
+    if (r.code && !/already exists/i.test(r.out)) throw new UserError(shareProblem(r.out));
+    share.created = true;
+    writeJSON(CONFIG_FILE, { ...readJSON(CONFIG_FILE, {}), share });
+  };
+  if (!share.created) await createProject();
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "proto-share-"));
+  try {
+    const { title, files, entry } = bundle(ws, slug, v);
+    // A public link carries only what the page needs: no briefs, notes, decisions or sketches.
+    const notForLinks = (f) => /\.md$/i.test(f.path) || /\/(proto|tune)\.json$/.test(f.path) || f.path.includes("/sketches/");
+    for (const f of files.filter((x) => !notForLinks(x))) { const to = path.join(dir, f.path); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data); }
+    fs.writeFileSync(path.join(dir, "index.html"),
+      `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title><meta http-equiv="refresh" content="0; url=${encodeURI(entry)}"><a href="${encodeURI(entry)}">Open ${escapeHtml(title)}</a>\n`);
+    const deploy = () => runCmd(cmd, [...pre, "pages", "deploy", dir, "--project-name", share.project, "--branch", `${slug}-${v.version}`,
+      "--commit-dirty=true", "--commit-message", `${slug} ${v.version}: ${v.label}`], { cwd: ws, env });
+    let r = await deploy();
+    // The project was deleted (or this config came from another account): make it again, once.
+    if (r.code && /project name is correct|project not found|could not find project/i.test(r.out)) { await createProject(); r = await deploy(); }
+    if (r.code) throw new UserError(shareProblem(r.out));
+    const urls = r.out.match(/https:\/\/[a-z0-9.-]+\.pages\.dev/gi) || [];
+    const alias = (r.out.match(/alias URL:\s*(https:\/\/\S+)/i) || [])[1];
+    const url = (alias || urls[urls.length - 1] || "").replace(/\/$/, "");
+    if (!url) throw new UserError(shareProblem(r.out));
+    shares[key] = { url, shared: new Date().toISOString() };
+    writeJSON(sharesFile, shares);
+    return { url, version: v.version, reused: false };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // ---------- studio server ----------
@@ -404,13 +501,19 @@ async function startServer(ws, port) {
       }
       m = p.match(/^\/__proto\/api\/sketches\/([a-z0-9-]+)$/);
       if (m) return send(200, JSON.stringify(exists(m[1]) ? listSketches(ws, m[1]) : []), TYPES[".json"]);
+      m = p.match(/^\/__proto\/api\/share\/([a-z0-9-]+)$/);
+      if (m && req.method === "POST") {
+        try { return send(200, JSON.stringify(await shareVersion(ws, m[1], url.searchParams.get("v") || undefined)), TYPES[".json"]); }
+        catch (e) { return send(e instanceof UserError ? 409 : 500, JSON.stringify({ error: e.message }), TYPES[".json"]); }
+      }
       m = p.match(/^\/__proto\/zip\/([a-z0-9-]+)$/);
       if (m) {
         const slug = m[1];
         const tags = allTags(ws)[slug] || [];
         const v = url.searchParams.get("v") || (tags[0] && tags[0].version);
         if (!v) return send(409, "Save a version first.", TYPES[".txt"]);
-        const { zip, filename } = buildZip(ws, slug, v);
+        let built; try { built = buildZip(ws, slug, v); } catch (e) { return send(409, e.message, TYPES[".txt"]); }
+        const { zip, filename } = built;
         return send(200, zip, "application/zip", { "Content-Disposition": `attachment; filename="${filename}"` });
       }
 
@@ -581,6 +684,7 @@ Usage: node proto.mjs <command>
   tune <slug>                Print the values set in the studio's Tune panel
   sketches <slug>            List sketches and mark-ups: image path and the text in them
   zip <slug> [vN]            Export a version as a zip (works offline)
+  share <slug> [vN]          Publish a version to a link anyone can open (Cloudflare Pages, your own login)
   open [slug] [--brand]      Start the studio if needed and open it in the browser
   url [slug]                 Like open, but only print the link
   serve                      Run the studio server in the foreground
@@ -730,6 +834,15 @@ async function main() {
       return;
     }
 
+    case "share": {
+      const ws = workspace();
+      const [slug, vArg] = args;
+      if (!slug) fail("which prototype? proto.mjs share <slug> [vN]");
+      const r = await shareVersion(ws, slug, vArg);
+      out(r.url);
+      return;
+    }
+
     case "serve": {
       const ws = workspace();
       const alive = aliveServer(ws);
@@ -763,4 +876,4 @@ async function main() {
   }
 }
 
-main().catch((e) => fail(e && e.stack || String(e)));
+main().catch((e) => (e instanceof UserError ? fail(e.message, e.code) : fail(e && e.stack || String(e))));

@@ -21,7 +21,7 @@ Status (2026-11-22): **v0.3**: studio pages are plain files in `skills/proto/stu
 - **Front door:** a homepage explaining what it does, one install command, and a prompt to paste into Claude or Codex (Toolcraft's model). Installed as a plugin/skill; it triggers on "prototype", "mock up", "show me versions", the tool's name, and similar.
 - **Workspace:** one folder per designer (e.g. `~/Prototypes`), **one git repo for the whole workspace**: shared `brand/`, one self-contained folder per prototype, a gallery. Per-prototype history = `git log` on its folder; version labels as tags like `pricing-card@v3`. Restoring an old version makes it a new version (never destructive). Git stays invisible to designers. Outside a workspace it can still make a single prototype in place.
 - **Studio:** a small local server the AI starts when work begins (prototypes need http for modules and live reload). It serves the prototype being worked on (the AI opens it in the browser), the **gallery** of all prototypes with their versions and links (reachable from the runtime's control pill), and a separate **Brand** tab for styles and brand guides.
-- **Output:** zip for now (the prototype folder at a version, runtime inlined so it works offline and never breaks). Sharing is built as a pluggable slot; **Cloudflare later** (Pages + Access restricted to the org), connected from the workspace settings and usable from the LLM ("share this").
+- **Output:** a link or a zip, both from a saved version with the runtime inlined. **Share link** (2026-11-22): `proto share` deploys to Cloudflare Pages with the designer's own `wrangler` login (one project per designer, `proto-<random>`, stored in `~/.proto/config.json`; each version is a branch deploy; links recorded in the workspace's `.proto/shares.json`). Links are public and carry no `.md`, `proto.json`, `tune.json` or sketches. Org-only links (Cloudflare Access) later.
 - **Updates:** unlike Toolcraft (its CLI only has `create` and `templates`; it copies the whole React app's source into the project, which then never receives updates), shared behaviour lives in parts that update themselves: the runtime (CDN, pinned major) and the plugin (marketplace). The workspace stays thin.
 - **No desktop app** for now; own simple canvas, no tldraw.
 
@@ -67,7 +67,7 @@ Three parts, Toolcraft's distribution model (a folder + an AI harness; the user'
 
 Keep the copied workspace files thin (brand file, prototypes, config) so updates flow through the runtime and plugin; brand files are user-owned and never overwritten.
 
-Branding of the tool itself lives in the chrome, never in the prototypes: a small mark in the control pill (About / version), the header of shared links, the studio, the plugin name and slash command, the README in exported zips, the handoff file header; an optional "Made with" badge on public links later. For the internal test: "<name> by Alt Carbon Design".
+Branding of the tool itself lives in the chrome, never in the prototypes: a small mark in the control pill (About / version), the header of shared links, the studio, the plugin name and slash command, the README in exported zips, the handoff file header; an optional "Made with" badge on public links later. No company credit ("by Alt Carbon Design" removed 2026-11-22).
 
 ## Findings that constrain the build
 

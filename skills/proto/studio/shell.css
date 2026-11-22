@@ -196,3 +196,9 @@ body[data-mode="draw"] .kit{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:720px){.where{max-width:40vw}}
 #versions{width:340px}
+
+#shared{width:300px}
+.share-row{display:flex;gap:6px;padding:4px 4px 0}
+.share-url{flex:1;min-width:0;height:32px;padding:0 10px;border:0;border-radius:8px;background:var(--s-hover);color:var(--s-text);font:400 12px/1 var(--s-mono);outline:none}
+.share-url:focus-visible{border-radius:8px;outline-offset:0}
+.pop-note{padding:8px 10px 4px;font-size:12px;line-height:1.4;color:var(--s-muted)}

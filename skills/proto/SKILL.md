@@ -1,6 +1,6 @@
 ---
 name: proto
-description: Make HTML prototypes in a local workspace where every version is kept, every option has an address, and every prototype follows the brand. Asks until the brief is clear, builds options to compare, checks its own work, exports zips. Use when the user asks for a prototype, an HTML prototype, a mockup, a clickable demo, options, directions or ideas for a UI, to open their prototypes or the proto gallery, to set a brand or style for prototypes, to save, compare or go back to a version, to zip or hand off a prototype, or mentions proto.
+description: Make HTML prototypes in a local workspace where every version is kept, every option has an address, and every prototype follows the brand. Asks until the brief is clear, builds options to compare, checks its own work, shares links and zips. Use when the user asks for a prototype, an HTML prototype, a mockup, a clickable demo, options, directions or ideas for a UI, to open their prototypes or the proto gallery, to set a brand or style for prototypes, to save, compare or go back to a version, to share, zip or hand off a prototype, or mentions proto.
 ---
 
 # proto
@@ -30,6 +30,7 @@ If `${CLAUDE_SKILL_DIR}` wasn't filled in, use the folder this file is in. Below
 | `proto restore <slug> v2` | Bring back v2 as the newest version; nothing is lost |
 | `proto tune <slug>` | The values the user set in the Tune panel |
 | `proto sketches <slug>` | The user's sketches and mark-ups: image path, the text in them, what's drawn |
+| `proto share <slug> [vN]` | Publish a saved version; prints a link anyone can open |
 | `proto zip <slug> [vN]` | Export to `exports/`; opens offline |
 | `proto open [slug] [--brand]` | Open the studio (a prototype, the gallery or the Brand tab) |
 | `proto url [slug]` | The link, without opening it |
@@ -69,8 +70,10 @@ Follow `references/brief.md`. Ask until the brief is clear, write `BRIEF.md`, re
 When the user corrects something that would apply to future prototypes ("why custom values?", "don't move the button", "no gradients"), add a rule to the workspace's `TASTE.md`: the rule, why, and the date. Tell them in one line ("Added to taste: pressed buttons never move"). Follow every rule in `TASTE.md`; it overrides proto's defaults. Don't add one-off preferences about a single prototype.
 
 ### 7. Share and hand off
-- `proto zip <slug>` (latest saved version), then reveal the file (macOS: `open -R <path>`). Links work only on this computer for now; say so if asked.
-- When the user says it's final or wants it built for real, write `HANDOFF.md` in the prototype: the brief, the winning address and why, the final tuned values, the tokens it relies on, the components, states and interactions to build, accessibility notes, and what was prototype-only (fake data, shortcuts). Save, then offer the zip.
+- "Share this", "send a link": `proto share <slug>` (latest saved version) and give the link. It goes on Cloudflare under the user's own login; anyone with the link can open it, so say that once. The same version always gets the same link.
+- If it asks to sign in to Cloudflare, ask the user to run `npx wrangler login` once (it opens Cloudflare in the browser), then share again.
+- For a file instead: `proto zip <slug>`, then reveal it (macOS: `open -R <path>`).
+- When the user says it's final or wants it built for real, write `HANDOFF.md` in the prototype: the brief, the winning address and why, the final tuned values, the tokens it relies on, the components, states and interactions to build, accessibility notes, and what was prototype-only (fake data, shortcuts). Save, then offer a link or the zip.
 
 ## Never
 - Build from a brief the user hasn't confirmed, unless they said "you decide".

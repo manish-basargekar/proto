@@ -135,17 +135,34 @@ function share(action) {
     if (!S.version && info.unsaved) toast(`Downloading ${v}, the last saved version`);
     location.href = `/__proto/zip/${S.slug}?v=${v}`;
   }
-  if (action === "address") copy(address(), "Copied: " + address());
-  if (action === "link") copy(location.href, "Link copied");
+  if (action === "link") shareLink(v);
   if (action === "raw") open(frameUrl(), "_blank", "noopener");
 }
+// Publish a saved version to Cloudflare Pages (proto share), then show and copy its link.
+async function shareLink(v) {
+  if (!v) { toast("Save a version first (ask your AI)"); return; }
+  toast(!S.version && info.unsaved ? `Publishing ${v}, the last saved version…` : `Publishing ${v}…`, 0);
+  let d;
+  try { const res = await fetch(`/__proto/api/share/${S.slug}?v=${v}`, { method: "POST" }); d = await res.json(); if (!res.ok) throw 0; }
+  catch { toast(((d && d.error) || "Couldn't publish. Try again.").split("\n")[0], 8000); return; }
+  const pop = $("shared"), k = $("kit").getBoundingClientRect();
+  $("shared-title").textContent = `${S.slug} ${d.version}`;
+  $("shared-url").value = d.url;
+  $("shared-open").href = d.url;
+  pop.showPopover();
+  const below = k.bottom + 8 + pop.offsetHeight < innerHeight;
+  pop.style.top = (below ? k.bottom + 8 : Math.max(8, k.top - 8 - pop.offsetHeight)) + "px";
+  pop.style.left = Math.max(8, Math.min(k.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + "px";
+  pop.style.transformOrigin = `right ${below ? "top" : "bottom"}`;
+  try { await navigator.clipboard.writeText(d.url); toast("Link copied"); } catch { $("toast").hidden = true; }
+}
+$("shared-copy").addEventListener("click", () => copy($("shared-url").value, "Link copied"));
 function mountDial() {
   if (dialRoot || !window.DialKit) return;
   dialRoot = DialKit.createDialRoot({ mode: "inline", target: $("kit-body"), theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu" });
   if (!shareKit) shareKit = DialKit.createDialKit("Share", {
+    link: { type: "action", label: "Share link" },
     zip: { type: "action", label: "Download zip" },
-    address: { type: "action", label: "Copy address" },
-    link: { type: "action", label: "Copy link" },
     raw: { type: "action", label: "Open on its own" },
   }, { id: "proto:share", onAction: share });
 }
