@@ -191,13 +191,17 @@ $("s-address").addEventListener("click", () => copy(address(), "Address copied")
 $("s-link").addEventListener("click", () => copy(location.href, "Link copied"));
 $("s-zip").addEventListener("click", () => setTimeout(closePops, 0));
 
-// ---------- hide everything ----------
-function toggleChrome() {
-  const c = $("chrome"); c.hidden = !c.hidden;
-  $("show-chrome").hidden = !c.hidden;
-  if (c.hidden) closePops();
+// ---------- hide controls ----------
+// "all": everything shows. "tabs": only the option bar (H). "none": nothing (Shift+H).
+function setChrome(mode) {
+  document.body.dataset.chrome = mode;
+  $("show-chrome").hidden = mode === "all";
+  if (mode !== "all") { closePops(); }
+  LS("chrome", mode);
 }
-$("show-chrome").addEventListener("click", toggleChrome);
+const toggleChrome = (mode) => setChrome(document.body.dataset.chrome === mode ? "all" : mode);
+$("show-chrome").addEventListener("click", () => setChrome("all"));
+setChrome(LS("chrome") === "tabs" ? "tabs" : "all");
 
 // ---------- frame ----------
 function onFrameReady() {
@@ -231,7 +235,8 @@ function handleKey(key) {
   else if (key === "t" || key === "T") toggleTune();
   else if (key === "k" || key === "K") sketch(false);
   else if (key === "m" || key === "M") sketch(true);
-  else if (key === "h" || key === "H") toggleChrome();
+  else if (key === "h") toggleChrome("tabs");
+  else if (key === "H") toggleChrome("none");
   else if (key === "Escape") closePops();
   else return false;
   return true;
