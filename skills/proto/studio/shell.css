@@ -50,6 +50,7 @@ button{all:unset;box-sizing:border-box;cursor:pointer}
 svg{flex:none;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 kbd{font:400 12px/1 var(--s-mono);color:var(--s-muted)}
+#m-settings{width:320px}
 /* Icons: Lucide at a 1.5 stroke, 16px (14px for chevrons and the mode switch) */
 .i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .i.chev{width:14px;height:14px;color:var(--s-faint)}
@@ -129,7 +130,13 @@ body[data-chrome="none"] .chrome{display:none}
 .seg button{height:24px;padding:0 10px;border-radius:999px;color:var(--s-muted);font-size:12px;display:inline-flex;align-items:center;white-space:nowrap}
 .seg button[aria-pressed="true"]{background:var(--s-solid);color:var(--s-solid-text)}
 @media (hover:hover){.seg button:not([aria-pressed="true"]):hover{color:var(--s-text)}}
-.keyrow{display:flex;align-items:center;justify-content:space-between;gap:16px;height:28px;padding:0 10px;color:var(--s-muted);font-weight:400}
+.keyrow{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 6px 0 10px;color:var(--s-muted);font-weight:400}
+/* Keycaps: a key shape with a bottom edge; letters in mono, arrows and shift as Lucide icons */
+.keys{display:inline-flex;align-items:center;gap:4px}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;
+  font:500 11px/1 var(--s-mono);color:var(--s-text);background:var(--s-hover);box-shadow:0 0 0 1px var(--s-border-strong),inset 0 -1.5px 0 var(--s-border-strong)}
+.key .i{width:12px;height:12px;stroke-width:2}
+.keys .to{color:var(--s-faint);font-size:11px}
 
 .show-chrome{position:fixed;right:16px;bottom:16px;z-index:30;height:32px;padding:0 14px;background:var(--s-panel);color:var(--s-muted);font-size:12px;box-shadow:var(--s-shadow)}
 .show-chrome[hidden]{display:none}
