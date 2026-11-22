@@ -203,7 +203,7 @@ function setKit(collapsed) {
   kit.toggleAttribute("data-collapsed", collapsed);
   const b = $("kit-collapse");
   b.setAttribute("aria-expanded", String(!collapsed));
-  b.title = collapsed ? "Expand (T)" : "Collapse (T)";
+  b.title = collapsed ? "Expand" : "Collapse";
   b.setAttribute("aria-label", collapsed ? "Expand the panel" : "Collapse the panel");
   $("kit-sum").textContent = dials.size ? "Share · Tune" : "Share";
   LS("kit", collapsed ? "0" : "1");
@@ -349,53 +349,51 @@ window.addEventListener("message", (e) => {
   if (e.origin !== location.origin || !e.data || !e.data.proto) return;
   if (e.data.type === "ready") onFrameReady();
   else if (e.data.type === "state") { const p = proto(); if (p) { S.option = p.option; renderTabs(); syncChrome(); } }
-  else if (e.data.type === "key") handleKey(e.data.key);
+  else if (e.data.type === "key") handleKey(e.data.key, { shift: e.data.shift, cmd: e.data.cmd });
 });
 function load() { frame.src = frameUrl(); syncChrome(); }
 
 // ---------- keys ----------
-function handleKey(key) {
+// Few shortcuts, borrowed from design tools: arrows step through options and R restarts (Figma's prototype view),
+// Shift+D switches to Draw (Figma Draw), Cmd+\\ hides the interface (Figma). Everything else is a button.
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll(".key[data-mod]")) k.textContent = "Ctrl";
+function switchMode() { $(S.mode === "draw" ? "mode-proto" : "mode-draw").click(); }
+function handleKey(key, { shift = false, cmd = false } = {}) {
+  if (cmd) { if (key !== "\\") return false; toggleChrome("none"); return true; }
+  if (shift && (key === "D" || key === "d")) { switchMode(); return true; }
+  if (shift || S.mode === "draw") return false;
   const p = proto(); const n = p ? p.options.length : 0;
   const i = p ? p.options.findIndex((o) => o.key === p.option) : -1;
   if (key >= "1" && key <= "9" && p && +key <= n) p.select(p.options[+key - 1].key);
   else if (key === "ArrowRight" && n) p.select(p.options[(i + 1) % n].key);
   else if (key === "ArrowLeft" && n) p.select(p.options[(i - 1 + n) % n].key);
   else if ((key === "r" || key === "R") && p) p.replay();
-  else if (key === "s" || key === "S") setSpeed(speed === 1 ? 0.25 : speed === 0.25 ? 0.1 : 1);
-  else if ((key === "d" || key === "D") && p && p.hasWorst) setData(dataSet === "demo" ? "worst" : "demo");
-  else if (key === "v" || key === "V") { if (document.body.dataset.chrome === "none") setChrome("all"); $("versions").togglePopover(); }
-  else if (key === "t" || key === "T") toggleTune();
-  else if (key === "k" || key === "K") sketch(false);
-  else if (key === "m" || key === "M") sketch(true);
-  else if (key === "f" || key === "F") toggleFrame();
-  else if (key === "h") toggleChrome("dock");
-  else if (key === "H") toggleChrome("none");
   else return false;
   return true;
 }
+// Capture phase, so Shift+D and Cmd+\\ work over Excalidraw too; typing anywhere is left alone.
 window.addEventListener("keydown", (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.altKey) return;
   const el = e.target instanceof Element ? e.target : null;
-  if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || el.closest(".dialkit-root") || el.closest(".sketch") || el.closest(".handle"))) return;
-  if (S.mode === "draw") return;
-  if (handleKey(e.key)) e.preventDefault();
-});
+  if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || el.closest(".dialkit-root") || el.closest(".handle"))) return;
+  if (handleKey(e.key, { shift: e.shiftKey, cmd: e.metaKey || e.ctrlKey })) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 
 // ---------- live updates ----------
-if (window.EventSource) {
-  const es = new EventSource("/__proto/events");
+if (window.protoEvents) {
+  const ev = window.protoEvents;
   let t1, t2;
-  es.addEventListener("change", (e) => {
-    let d = {}; try { d = JSON.parse(e.data); } catch {}
+  ev.on("change", (data) => {
+    let d = {}; try { d = JSON.parse(data); } catch {}
     const mine = d.path && (d.path.startsWith(`prototypes/${S.slug}/`) || d.path.startsWith("brand/"));
     if (mine && !S.version && !d.path.endsWith("tune.json") && !d.path.includes("/sketches/")) { clearTimeout(t1); t1 = setTimeout(() => { frame.src = frameUrl(); }, 120); }
     clearTimeout(t2); t2 = setTimeout(fetchInfo, 400);
   });
-  es.addEventListener("versions", () => { clearTimeout(t2); t2 = setTimeout(fetchInfo, 300); });
+  ev.on("versions", () => { clearTimeout(t2); t2 = setTimeout(fetchInfo, 300); });
   // If the studio server stops, say so (and keep saying it) instead of failing silently; refresh when it's back.
   let down = null, wasDown = false;
-  es.addEventListener("error", () => { down = down || setTimeout(() => { wasDown = true; toast("The studio stopped. Ask your AI to open the prototype again.", 0); }, 3000); });
-  es.addEventListener("open", () => {
+  ev.on("error", () => { down = down || setTimeout(() => { wasDown = true; toast("The studio stopped. Ask your AI to open the prototype again.", 0); }, 3000); });
+  ev.on("open", () => {
     clearTimeout(down); down = null;
     if (wasDown) { wasDown = false; toast("Studio back"); frame.src = frameUrl(); fetchInfo(); }
   });

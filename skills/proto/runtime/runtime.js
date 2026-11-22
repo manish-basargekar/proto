@@ -122,10 +122,12 @@
 
   // Keys: inside the studio, forward them; on its own, handle them.
   window.addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const cmd = e.metaKey || e.ctrlKey;
+    if (e.altKey || (cmd && e.key !== "\\")) return;
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    if (framed) { post({ type: "key", key: e.key, shift: e.shiftKey }); return; }
+    if (framed) { post({ type: "key", key: e.key, shift: e.shiftKey, cmd }); if (cmd || e.shiftKey) e.preventDefault(); return; }
+    if (cmd || e.shiftKey) return;
     const n = api.options.length;
     const i = api.options.findIndex((o) => o.key === api.option);
     if (e.key >= "1" && e.key <= "9" && +e.key <= n) select(api.options[+e.key - 1].key);
