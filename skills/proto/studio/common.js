@@ -18,11 +18,10 @@ window.protoStudio = {
     return w;
   },
   reloadOnChange(fn, wait = 400) {
-    if (!window.EventSource) return;
+    if (!window.protoEvents) return;
     let t;
-    const es = new EventSource("/__proto/events");
     const go = () => { clearTimeout(t); t = setTimeout(fn, wait); };
-    es.addEventListener("change", go);
-    es.addEventListener("versions", go);
+    window.protoEvents.on("change", go);
+    window.protoEvents.on("versions", go);
   },
 };
