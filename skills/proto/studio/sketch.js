@@ -38,6 +38,7 @@ function mount(initialData) {
   root.render(React.createElement(lib.Excalidraw, {
     initialData,
     excalidrawAPI: (a) => { api = a; },
+    theme: document.documentElement.dataset.ui === "light" ? "light" : "dark",
     onChange: () => { current.dirty = true; },
     UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false } },
   }));
@@ -129,12 +130,14 @@ async function refreshList() {
   S.sketches = res.ok ? await res.json() : [];
   const ul = $("slist");
   $("sketches-head").hidden = !S.sketches.length;
+  $("sketches-rule").hidden = !S.sketches.length;
   ul.replaceChildren(...S.sketches.map((s) => {
     const li = document.createElement("li"), b = document.createElement("button");
-    b.innerHTML = '<img class="thumbimg" alt=""><span class="vl"></span><span class="vt"></span>';
+    b.innerHTML = '<img class="thumbimg" alt=""><span class="lab"></span><span class="when"></span>';
     b.children[0].src = `/f/${S.slug}/sketches/${encodeURIComponent(s.name)}.png?t=${encodeURIComponent(s.updated)}`;
     b.children[1].textContent = s.name;
     b.children[2].textContent = s.address || "";
+    b.addEventListener("click", () => { try { $("versions").hidePopover(); } catch {} });
     b.addEventListener("click", () => open({ name: s.name }));
     li.append(b); return li;
   }));

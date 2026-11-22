@@ -1,16 +1,17 @@
 /* proto studio: shared look for the gallery and the Brand tab.
    Uses --p-* variables so it never collides with a brand's own tokens. */
 *,*::before,*::after{box-sizing:border-box}*{margin:0;padding:0}
-:root{color-scheme:light dark;
-  --p-bg:#f6f6f4;--p-surface:#fff;--p-text:#1a1a19;--p-muted:#6b6b66;--p-line:rgba(0,0,0,.09);--p-line-strong:rgba(0,0,0,.16);
-  --p-accent:#1a1a19;--p-accent-text:#fff;--p-warn-bg:#fff4d1;--p-warn:#6b5200;--p-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.05);
-  --p-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--p-mono:ui-monospace,Menlo,Consolas,monospace;
-  --p-r:12px;--p-ease:.15s ease}
-@media (prefers-color-scheme:dark){:root{
-  --p-bg:#111110;--p-surface:#1a1a19;--p-text:#ededea;--p-muted:#9b9b95;--p-line:rgba(255,255,255,.09);--p-line-strong:rgba(255,255,255,.18);
-  --p-accent:#ededea;--p-accent-text:#111110;--p-warn-bg:#3a3000;--p-warn:#ffe08a;--p-shadow:none}}
+:root{color-scheme:dark;
+  --p-bg:#161616;--p-surface:#212121;--p-text:rgba(255,255,255,.95);--p-muted:rgba(255,255,255,.6);--p-line:rgba(255,255,255,.1);--p-line-strong:rgba(255,255,255,.16);
+  --p-accent:#ffffff;--p-accent-text:#111111;--p-warn-bg:#3a3000;--p-warn:#ffe08a;--p-shadow:0 8px 32px rgba(0,0,0,.5);
+  --p-ui:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--p-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --p-r:14px;--p-r-sm:8px;--p-ease:.15s ease}
+:root[data-ui="light"]{color-scheme:light;
+  --p-bg:#f4f4f3;--p-surface:#fafafa;--p-text:rgba(0,0,0,.9);--p-muted:rgba(0,0,0,.55);--p-line:rgba(0,0,0,.1);--p-line-strong:rgba(0,0,0,.16);
+  --p-accent:#111111;--p-accent-text:#ffffff;--p-warn-bg:#fff4d1;--p-warn:#6b5200;--p-shadow:0 4px 20px rgba(0,0,0,.08)}
+@font-face{font-family:"Inter";font-style:normal;font-display:swap;font-weight:100 900;src:url("/__proto/vendor/inter/inter-latin-wght-normal.woff2") format("woff2-variations")}
 html{-webkit-text-size-adjust:100%}
-body{background:var(--p-bg);color:var(--p-text);font:14px/1.5 var(--p-ui);-webkit-font-smoothing:antialiased;min-height:100dvh}
+body{background:var(--p-bg);color:var(--p-text);font:14px/1.5 var(--p-ui);font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;min-height:100dvh}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--p-text);outline-offset:2px;border-radius:4px}
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--p-bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--p-line)}
@@ -34,7 +35,7 @@ h1{font-size:24px;line-height:1.2;letter-spacing:-.02em;font-weight:600}
 .badge{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--p-warn-bg);color:var(--p-warn)}
 .v{font-variant-numeric:tabular-nums;font-weight:500;color:var(--p-text)}
 .actions{display:flex;gap:8px;margin-top:auto;padding-top:4px}
-.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;text-decoration:none;border:1px solid var(--p-line-strong);background:transparent;color:var(--p-text);cursor:pointer;transition:background-color var(--p-ease),opacity var(--p-ease)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:var(--p-r-sm);font-size:13px;font-weight:500;text-decoration:none;border:1px solid var(--p-line-strong);background:transparent;color:var(--p-text);cursor:pointer;transition:background-color var(--p-ease),opacity var(--p-ease)}
 .btn.primary{background:var(--p-accent);color:var(--p-accent-text);border-color:transparent}
 .btn[aria-disabled="true"]{opacity:.4;pointer-events:none}
 @media (hover:hover){.btn:hover{background:var(--p-line)}.btn.primary:hover{opacity:.88;background:var(--p-accent)}}

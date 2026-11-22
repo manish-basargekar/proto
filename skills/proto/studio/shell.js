@@ -1,11 +1,11 @@
-// proto studio: the prototype fills the window; floating panels on top.
-// Top left: where you are (opens versions and sketches). Top right: View, Draw,
-// Tune, Share. Bottom: the options. H hides everything. Talks to the frame's
+// proto studio. The prototype fills the window. Floating on top: Share and
+// DialKit's own Tune panel on the left; the dock (movable, collapsible) with
+// where you are, the options, View, Draw and settings. Talks to the frame's
 // window.proto (runtime/runtime.js).
 (() => {
 const S = window.__protoStudio;
 const $ = (id) => document.getElementById(id);
-const frame = $("frame"), wrap = $("wrap");
+const frame = $("frame"), wrap = $("wrap"), dock = $("dock");
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem("proto:" + k); localStorage.setItem("proto:" + k, v); } catch {} };
 const SIZES = { wide: null, tablet: [834, 1112], phone: [390, 844] };
 let info = { versions: [], unsaved: false, themes: [] };
@@ -14,53 +14,57 @@ let speed = 1, dataSet = "demo", size = LS("size") || "wide";
 const proto = () => { try { return frame.contentWindow.proto; } catch { return null; } };
 const frameUrl = () => (S.version ? `/f/${S.slug}@${S.version}/` : `/f/${S.slug}/`) + (S.option ? "?o=" + S.option.toLowerCase() : "");
 const pageUrl = () => `/p/${S.slug}` + (S.version ? "/" + S.version : "") + (S.option ? "/" + S.option.toLowerCase() : "");
-const address = () => [S.slug, S.version, S.option].filter(Boolean).join(" ");
+const shownVersion = () => S.version || (info.unsaved ? null : (info.versions[0] || {}).version) || null;
+const address = () => [S.slug, shownVersion(), S.option].filter(Boolean).join(" ");
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 1800); }
 S.toast = toast;
 function ago(iso) { const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return "just now"; const u = [[60, "min"], [3600, "hr"], [86400, "day"], [604800, "wk"]]; let d = u[0]; for (const x of u) if (s >= x[0]) d = x; return Math.floor(s / d[0]) + " " + d[1] + " ago"; }
 const press = (sel, on) => { for (const b of document.querySelectorAll(sel)) b.setAttribute("aria-pressed", String(on(b))); };
 
-// ---------- popovers ----------
-const pops = { versions: ["where", "versions"], view: ["b-view", "m-view"], draw: ["b-draw", "m-draw"], share: ["b-share", "m-share"] };
-function openPop(name) {
-  for (const [k, [btn, pop]] of Object.entries(pops)) {
-    const open = k === name && $(pop).hidden;
-    $(pop).hidden = !open; $(btn).setAttribute("aria-expanded", String(open));
-  }
+// ---------- popovers: native, opened toward the free side of the screen ----------
+for (const pop of document.querySelectorAll("[popover]")) {
+  pop.addEventListener("toggle", (e) => {
+    const btn = document.querySelector(`[popovertarget="${pop.id}"]`);
+    if (btn) btn.setAttribute("aria-expanded", String(e.newState === "open"));
+    if (e.newState !== "open" || !btn) return;
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, gap = 8;
+    const up = r.top > innerHeight / 2;
+    pop.style.top = up ? Math.max(8, r.top - gap - h) + "px" : r.bottom + gap + "px";
+    pop.style.left = Math.min(Math.max(8, r.left), innerWidth - w - 8) + "px";
+    pop.style.transformOrigin = `${r.left < innerWidth / 2 ? "left" : "right"} ${up ? "bottom" : "top"}`;
+  });
 }
-const closePops = () => openPop(null);
-for (const [k, [btn]] of Object.entries(pops)) $(btn).addEventListener("click", (e) => { e.stopPropagation(); openPop(k); });
-document.addEventListener("click", (e) => { if (!e.target.closest(".pop")) closePops(); });
+const closePops = () => { for (const p of document.querySelectorAll("[popover]")) try { p.hidePopover(); } catch {} };
 
 // ---------- where you are, versions ----------
 function syncChrome() {
-  $("where-v").textContent = S.version || "Latest";
-  $("where-o").textContent = S.option || "";
+  const v = shownVersion();
+  $("where-at").textContent = [v || (info.unsaved && !S.version ? "unsaved" : ""), S.option].filter(Boolean).join(" · ");
   $("s-address-sub").textContent = address();
   history.replaceState(null, "", pageUrl());
-  const latest = info.versions[0];
-  const v = S.version || (latest && latest.version);
+  const zipV = S.version || (info.versions[0] || {}).version;
   const zip = $("s-zip");
-  if (v) {
-    zip.href = `/__proto/zip/${S.slug}?v=${v}`; zip.removeAttribute("aria-disabled");
-    $("s-zip-sub").textContent = S.version ? "Version " + v : info.unsaved ? `${v}, the last saved version. Unsaved changes aren't in it.` : "Version " + v;
-  } else { zip.removeAttribute("href"); zip.setAttribute("aria-disabled", "true"); $("s-zip-sub").textContent = "Save a version first (ask your AI)"; }
+  if (zipV) {
+    zip.href = `/__proto/zip/${S.slug}?v=${zipV}`; zip.removeAttribute("aria-disabled");
+    $("s-zip-sub").textContent = !S.version && info.unsaved ? `${zipV}, last saved` : zipV;
+  } else { zip.removeAttribute("href"); zip.setAttribute("aria-disabled", "true"); $("s-zip-sub").textContent = "save a version first"; }
   $("s-raw").href = frameUrl();
-  for (const b of document.querySelectorAll("#vlist button")) b.setAttribute("aria-current", String((b.dataset.v || null) === S.version));
+  for (const b of document.querySelectorAll("#vlist button")) b.setAttribute("aria-current", String(b.dataset.v === (S.version || (info.unsaved ? "now" : (info.versions[0] || {}).version))));
 }
 
 function renderVersions() {
   const ul = $("vlist"); ul.replaceChildren();
-  const rows = [{ v: null, n: "", label: "Latest", sub: info.unsaved ? "" : "Same as " + ((info.versions[0] || {}).version || "nothing saved yet") }]
-    .concat(info.versions.map((x) => ({ v: x.version, n: x.version, label: x.label, sub: ago(x.date) })));
+  const rows = [];
+  if (info.unsaved) rows.push({ id: "now", target: null, n: "●", label: "Unsaved changes", when: "", warn: true });
+  info.versions.forEach((x, i) => rows.push({ id: x.version, target: i === 0 && !info.unsaved ? null : x.version, n: x.version, label: x.label, when: ago(x.date) }));
+  if (!rows.length) rows.push({ id: "now", target: null, n: "", label: "Not saved yet", when: "" });
   for (const r of rows) {
     const li = document.createElement("li"), b = document.createElement("button");
-    if (r.v) b.dataset.v = r.v;
-    b.innerHTML = '<span class="vn"></span><span class="vl"></span><span class="vt"></span>';
-    b.children[0].textContent = r.n; b.children[1].textContent = r.label; b.children[2].textContent = r.sub;
-    if (!r.v && info.unsaved) b.children[2].innerHTML = '<span class="pill">Unsaved changes</span>';
-    b.title = r.label;
-    b.addEventListener("click", () => { S.version = r.v; load(); closePops(); });
+    b.dataset.v = r.id;
+    b.innerHTML = '<span class="vn"></span><span class="lab"></span><span class="when"></span>';
+    b.children[0].textContent = r.n; b.children[0].classList.toggle("warn", !!r.warn);
+    b.children[1].textContent = r.label; b.children[1].title = r.label; b.children[2].textContent = r.when;
+    b.addEventListener("click", () => { S.version = r.target; load(); closePops(); });
     li.append(b); ul.append(li);
   }
   syncChrome();
@@ -77,36 +81,32 @@ async function fetchInfo() {
     press("[data-theme]", (b) => b.dataset.theme === S.theme);
   }
 }
-$("copy-address").addEventListener("click", () => copy(address(), "Address copied"));
+const copy = async (text, msg) => { try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast("Couldn't copy"); } closePops(); };
+$("copy-address").addEventListener("click", () => copy(address(), "Copied: " + address()));
 
 // ---------- options ----------
 function renderTabs() {
-  const p = proto(); const tabs = $("tabs"); const dock = $("dock");
+  const p = proto(); const tabs = $("tabs");
   const opts = (p && p.options) || [];
-  if (opts.length < 2) { dock.hidden = true; return; }
+  if (opts.length < 2) { dock.setAttribute("data-no-options", ""); return; }
+  dock.removeAttribute("data-no-options");
   tabs.replaceChildren();
   opts.forEach((o, i) => {
     const b = document.createElement("button");
+    b.className = "dbtn tab";
     b.innerHTML = '<span class="k"></span><span class="n"></span>';
     b.querySelector(".k").textContent = o.key; b.querySelector(".n").textContent = o.name;
     if (o.pick) b.insertAdjacentHTML("beforeend", '<span class="dot" title="My pick"></span>');
-    b.title = (i < 9 ? `(${i + 1}) ` : "") + (o.note || "");
+    b.title = [`${o.key} · ${o.name}${o.pick ? " (my pick)" : ""}`, o.note, i < 9 ? `Key ${i + 1}` : ""].filter(Boolean).join("\n");
     b.setAttribute("aria-current", String(o.key === p.option));
     b.addEventListener("click", () => p.select(o.key));
     tabs.append(b);
   });
-  tabs.append(document.createElement("i"));
-  const r = document.createElement("button"); r.className = "tool"; r.textContent = "↻"; r.title = "Replay (R)"; r.setAttribute("aria-label", "Replay");
-  r.addEventListener("click", () => p.replay()); tabs.append(r);
-  dock.hidden = false;
-  const cur = opts.find((o) => o.key === p.option);
-  const note = $("note");
-  if (cur && (cur.note || cur.pick)) {
-    note.hidden = false; note.replaceChildren();
-    const b = document.createElement("b"); b.textContent = `${cur.key} · ${cur.name}`; note.append(b);
-    if (cur.note) note.append(document.createTextNode(" — " + cur.note));
-    if (cur.pick) note.insertAdjacentHTML("beforeend", '<span class="pick">My pick</span>');
-  } else note.hidden = true;
+  const r = document.createElement("button");
+  r.className = "dbtn icon"; r.title = "Replay (R)"; r.setAttribute("aria-label", "Replay");
+  r.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  r.addEventListener("click", () => p.replay());
+  tabs.append(r);
 }
 
 // ---------- view ----------
@@ -127,8 +127,12 @@ function setData(set) { dataSet = set; const p = proto(); if (p) p.setData(set);
 for (const b of document.querySelectorAll("[data-set]")) b.addEventListener("click", () => setData(b.dataset.set));
 function setTheme(t) { S.theme = t; LS("theme", t); const p = proto(); if (p) p.theme(t); press("[data-theme]", (b) => b.dataset.theme === t); }
 
-// ---------- tune (DialKit) ----------
+// ---------- Tune: DialKit's own floating panel, top left under Share ----------
 let dialRoot = null; const dials = new Map(); let tuneTimer = null;
+function mountDial() {
+  if (dialRoot || !window.DialKit) return;
+  dialRoot = DialKit.createDialRoot({ position: "top-left", theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu", defaultOpen: LS("tune") === "1" });
+}
 function flatten(config, values, prefix, out) {
   for (const [k, def] of Object.entries(config)) {
     if (k.startsWith("_")) continue;
@@ -160,10 +164,13 @@ function applyTune() {
 function setupTune() {
   let cfg = null;
   try { const el = frame.contentDocument.getElementById("proto-tune"); if (el) cfg = JSON.parse(el.textContent); } catch {}
-  const has = !!(cfg && Object.keys(cfg).length && window.DialKit);
-  $("b-tune").hidden = !has;
-  if (!has) { $("tune").hidden = true; press("#b-tune", () => false); return; }
-  if (!dialRoot) dialRoot = DialKit.createDialRoot({ mode: "inline", target: $("tune-body"), theme: "light", versions: "menu" });
+  if (!(cfg && Object.keys(cfg).length && window.DialKit)) {
+    for (const [, d] of dials) d.kit.destroy();
+    dials.clear();
+    if (dialRoot) { dialRoot.destroy(); dialRoot = null; }
+    return;
+  }
+  mountDial();
   for (const [section, conf] of Object.entries(cfg)) {
     const existing = dials.get(section);
     if (existing) { if (JSON.stringify(existing.config) !== JSON.stringify(conf)) { existing.kit.updateConfig(conf); existing.config = conf; } continue; }
@@ -174,34 +181,81 @@ function setupTune() {
   for (const [section, d] of dials) if (!(section in cfg)) { d.kit.destroy(); dials.delete(section); }
   applyTune();
 }
-function toggleTune(open) {
-  if ($("b-tune").hidden) return;
-  const el = $("tune"); el.hidden = open === undefined ? !el.hidden : !open;
-  press("#b-tune", () => !el.hidden);
+function toggleTune() {
+  const first = dials.values().next().value;
+  if (!first) return;
+  const open = !first.kit.getOpen();
+  for (const [, d] of dials) d.kit.setOpen(open);
+  LS("tune", open ? "1" : "0");
 }
-$("b-tune").addEventListener("click", () => toggleTune());
-$("tune-close").addEventListener("click", () => toggleTune(false));
+
+// ---------- appearance (proto's own UI) ----------
+function setUi(mode) {
+  document.documentElement.dataset.ui = mode; LS("ui", mode);
+  press("[data-ui-set]", (b) => b.dataset.uiSet === mode);
+  if (dialRoot) { dialRoot.destroy(); dialRoot = null; mountDial(); }
+}
+for (const b of document.querySelectorAll("[data-ui-set]")) b.addEventListener("click", () => setUi(b.dataset.uiSet));
+press("[data-ui-set]", (b) => b.dataset.uiSet === (document.documentElement.dataset.ui || "dark"));
+
+// ---------- the dock: drag to move, collapse ----------
+function placeDock(pos) {
+  if (!pos) { dock.classList.remove("moved"); dock.style.left = dock.style.top = dock.style.bottom = ""; return; }
+  const r = dock.getBoundingClientRect();
+  const x = Math.min(Math.max(8, pos.x), innerWidth - r.width - 8), y = Math.min(Math.max(8, pos.y), innerHeight - r.height - 8);
+  dock.classList.add("moved"); dock.style.left = x + "px"; dock.style.top = y + "px"; dock.style.bottom = "auto";
+}
+const saveDock = () => { const r = dock.getBoundingClientRect(); LS("dock", JSON.stringify({ x: r.left, y: r.top })); };
+(() => {
+  const h = $("handle"); let start = null;
+  h.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const r = dock.getBoundingClientRect();
+    start = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    h.setPointerCapture(e.pointerId); dock.classList.add("dragging"); closePops();
+  });
+  h.addEventListener("pointermove", (e) => { if (start) placeDock({ x: e.clientX - start.dx, y: e.clientY - start.dy }); });
+  const end = () => { if (!start) return; start = null; dock.classList.remove("dragging"); saveDock(); };
+  h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+  h.addEventListener("dblclick", () => { placeDock(null); LS("dock", ""); });
+  h.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 40 : 10, r = dock.getBoundingClientRect();
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return; e.preventDefault(); e.stopPropagation();
+    placeDock({ x: r.left + d[0], y: r.top + d[1] }); saveDock();
+  });
+  try { const saved = JSON.parse(LS("dock") || "null"); if (saved) requestAnimationFrame(() => placeDock(saved)); } catch {}
+  addEventListener("resize", () => { if (dock.classList.contains("moved")) { const r = dock.getBoundingClientRect(); placeDock({ x: r.left, y: r.top }); } });
+})();
+function setCollapsed(on) {
+  dock.toggleAttribute("data-collapsed", on);
+  const c = $("collapse");
+  c.setAttribute("aria-expanded", String(!on));
+  c.title = on ? "Expand the dock" : "Collapse the dock";
+  c.setAttribute("aria-label", c.title);
+  LS("collapsed", on ? "1" : "0");
+  if (dock.classList.contains("moved")) { const r = dock.getBoundingClientRect(); placeDock({ x: r.left, y: r.top }); }
+}
+$("collapse").addEventListener("click", () => setCollapsed(!dock.hasAttribute("data-collapsed")));
+setCollapsed(LS("collapsed") === "1");
+
+// ---------- hide controls: H keeps only the dock, Shift+H hides everything ----------
+function setChrome(mode) {
+  document.body.dataset.chrome = mode;
+  $("show-chrome").hidden = mode === "all";
+  if (mode !== "all") closePops();
+}
+const toggleChrome = (mode) => setChrome(document.body.dataset.chrome === mode ? "all" : mode);
+$("show-chrome").addEventListener("click", () => setChrome("all"));
+setChrome("all");
 
 // ---------- draw, share ----------
 const sketch = (markup) => { closePops(); window.dispatchEvent(new CustomEvent("proto:sketch", { detail: { markup } })); };
 $("d-markup").addEventListener("click", () => sketch(true));
 $("d-sketch").addEventListener("click", () => sketch(false));
-const copy = async (text, msg) => { try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast("Couldn't copy"); } closePops(); };
-$("s-address").addEventListener("click", () => copy(address(), "Address copied"));
+$("s-address").addEventListener("click", () => copy(address(), "Copied: " + address()));
 $("s-link").addEventListener("click", () => copy(location.href, "Link copied"));
 $("s-zip").addEventListener("click", () => setTimeout(closePops, 0));
-
-// ---------- hide controls ----------
-// "all": everything shows. "tabs": only the option bar (H). "none": nothing (Shift+H).
-function setChrome(mode) {
-  document.body.dataset.chrome = mode;
-  $("show-chrome").hidden = mode === "all";
-  if (mode !== "all") { closePops(); }
-  LS("chrome", mode);
-}
-const toggleChrome = (mode) => setChrome(document.body.dataset.chrome === mode ? "all" : mode);
-$("show-chrome").addEventListener("click", () => setChrome("all"));
-setChrome(LS("chrome") === "tabs" ? "tabs" : "all");
 
 // ---------- frame ----------
 function onFrameReady() {
@@ -231,20 +285,19 @@ function handleKey(key) {
   else if ((key === "r" || key === "R") && p) p.replay();
   else if (key === "s" || key === "S") setSpeed(speed === 1 ? 0.25 : speed === 0.25 ? 0.1 : 1);
   else if ((key === "d" || key === "D") && p && p.hasWorst) setData(dataSet === "demo" ? "worst" : "demo");
-  else if (key === "v" || key === "V") openPop("versions");
+  else if (key === "v" || key === "V") { if (document.body.dataset.chrome === "none") setChrome("all"); $("versions").togglePopover(); }
   else if (key === "t" || key === "T") toggleTune();
   else if (key === "k" || key === "K") sketch(false);
   else if (key === "m" || key === "M") sketch(true);
-  else if (key === "h") toggleChrome("tabs");
+  else if (key === "h") toggleChrome("dock");
   else if (key === "H") toggleChrome("none");
-  else if (key === "Escape") closePops();
   else return false;
   return true;
 }
 window.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const el = e.target instanceof Element ? e.target : null;
-  if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || el.closest(".tune") || el.closest(".sketch"))) return;
+  if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || el.closest(".dialkit-root") || el.closest(".sketch") || el.closest(".handle"))) return;
   if (!$("sketch").hidden) return;
   if (handleKey(e.key)) e.preventDefault();
 });

@@ -1,4 +1,5 @@
 // Shared by the gallery and the Brand tab.
+try { document.documentElement.dataset.ui = localStorage.getItem("proto:ui") || "dark"; } catch {}
 window.protoStudio = {
   ago(iso) {
     if (!iso) return "";

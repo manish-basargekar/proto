@@ -335,8 +335,12 @@ async function startServer(ws, port) {
         return;
       }
       if (p === "/__proto/runtime.js") return send(200, runtimeSource(), TYPES[".js"]);
-      if (p === "/__proto/vendor/dialkit.js") return send(200, fs.readFileSync(path.join(SKILL_DIR, "vendor", "dialkit", "dialkit.js")), TYPES[".js"]);
-      if (p === "/__proto/vendor/dialkit.css") return send(200, fs.readFileSync(path.join(SKILL_DIR, "vendor", "dialkit", "dialkit.css")), TYPES[".css"]);
+      if (p.startsWith("/__proto/vendor/")) {
+        const VENDOR = path.join(SKILL_DIR, "vendor");
+        const file = path.join(VENDOR, p.slice("/__proto/vendor/".length));
+        if (!file.startsWith(VENDOR + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(404, "Not found", TYPES[".txt"]);
+        return send(200, fs.readFileSync(file), typeOf(file), { "Cache-Control": "max-age=3600" });
+      }
       if (p === "/favicon.ico") return send(200, studio.FAVICON_SVG, TYPES[".svg"]);
       if (p.startsWith("/__proto/studio/")) {
         const file = path.join(STUDIO_DIR, p.slice("/__proto/studio/".length));

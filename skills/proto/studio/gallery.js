@@ -17,7 +17,7 @@
       const latest = p.versions[0];
       const link = `/p/${p.slug}`;
       card.querySelector(".thumb").href = link;
-      card.querySelector("iframe").src = `/f/${p.slug}/?proto-thumb`;
+      card.querySelector("iframe").src = `/f/${p.slug}/?proto-bare`;
       const title = card.querySelector(".title");
       title.href = link; title.textContent = p.title;
       const meta = card.querySelector(".meta");
