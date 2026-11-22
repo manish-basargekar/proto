@@ -40,15 +40,7 @@ const closePops = () => { for (const p of document.querySelectorAll("[popover]")
 function syncChrome() {
   const v = shownVersion();
   $("where-at").textContent = [v || (info.unsaved && !S.version ? "unsaved" : ""), S.option].filter(Boolean).join(" · ");
-  $("s-address-sub").textContent = address();
   history.replaceState(null, "", pageUrl());
-  const zipV = S.version || (info.versions[0] || {}).version;
-  const zip = $("s-zip");
-  if (zipV) {
-    zip.href = `/__proto/zip/${S.slug}?v=${zipV}`; zip.removeAttribute("aria-disabled");
-    $("s-zip-sub").textContent = !S.version && info.unsaved ? `${zipV}, last saved` : zipV;
-  } else { zip.removeAttribute("href"); zip.setAttribute("aria-disabled", "true"); $("s-zip-sub").textContent = "save a version first"; }
-  $("s-raw").href = frameUrl();
   for (const b of document.querySelectorAll("#vlist button")) b.setAttribute("aria-current", String(b.dataset.v === (S.version || (info.unsaved ? "now" : (info.versions[0] || {}).version))));
 }
 
@@ -135,10 +127,27 @@ for (const b of document.querySelectorAll("[data-set]")) b.addEventListener("cli
 function setTheme(t) { S.theme = t; LS("theme", t); const p = proto(); if (p) p.theme(t); press("[data-theme]", (b) => b.dataset.theme === t); }
 
 // ---------- Tune: DialKit's own floating panel, top right under Share ----------
-let dialRoot = null; const dials = new Map(); let tuneTimer = null;
+let dialRoot = null, shareKit = null; const dials = new Map(); let tuneTimer = null;
+function share(action) {
+  const v = S.version || (info.versions[0] || {}).version;
+  if (action === "zip") {
+    if (!v) { toast("Save a version first (ask your AI)"); return; }
+    if (!S.version && info.unsaved) toast(`Downloading ${v}, the last saved version`);
+    location.href = `/__proto/zip/${S.slug}?v=${v}`;
+  }
+  if (action === "address") copy(address(), "Copied: " + address());
+  if (action === "link") copy(location.href, "Link copied");
+  if (action === "raw") open(frameUrl(), "_blank", "noopener");
+}
 function mountDial() {
   if (dialRoot || !window.DialKit) return;
-  dialRoot = DialKit.createDialRoot({ position: "top-right", theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu", defaultOpen: LS("tune") === "1" });
+  dialRoot = DialKit.createDialRoot({ position: "top-right", theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu", defaultOpen: LS("tune") !== "0" });
+  if (!shareKit) shareKit = DialKit.createDialKit("Share", {
+    zip: { type: "action", label: "Download zip" },
+    address: { type: "action", label: "Copy address" },
+    link: { type: "action", label: "Copy link" },
+    raw: { type: "action", label: "Open on its own" },
+  }, { id: "proto:share", onAction: share });
 }
 function flatten(config, values, prefix, out) {
   for (const [k, def] of Object.entries(config)) {
@@ -171,13 +180,12 @@ function applyTune() {
 function setupTune() {
   let cfg = null;
   try { const el = frame.contentDocument.getElementById("proto-tune"); if (el) cfg = JSON.parse(el.textContent); } catch {}
+  mountDial();
   if (!(cfg && Object.keys(cfg).length && window.DialKit)) {
     for (const [, d] of dials) d.kit.destroy();
     dials.clear();
-    if (dialRoot) { dialRoot.destroy(); dialRoot = null; }
     return;
   }
-  mountDial();
   for (const [section, conf] of Object.entries(cfg)) {
     const existing = dials.get(section);
     if (existing) { if (JSON.stringify(existing.config) !== JSON.stringify(conf)) { existing.kit.updateConfig(conf); existing.config = conf; } continue; }
@@ -189,9 +197,9 @@ function setupTune() {
   applyTune();
 }
 function toggleTune() {
-  const first = dials.values().next().value;
-  if (!first) return;
-  const open = !first.kit.getOpen();
+  if (!shareKit) return;
+  const open = !shareKit.getOpen();
+  shareKit.setOpen(open);
   for (const [, d] of dials) d.kit.setOpen(open);
   LS("tune", open ? "1" : "0");
 }
@@ -256,13 +264,29 @@ const toggleChrome = (mode) => setChrome(document.body.dataset.chrome === mode ?
 $("show-chrome").addEventListener("click", () => setChrome("all"));
 setChrome("all");
 
-// ---------- draw, share ----------
-const sketch = (markup) => { closePops(); window.dispatchEvent(new CustomEvent("proto:sketch", { detail: { markup } })); };
-$("d-markup").addEventListener("click", () => sketch(true));
-$("d-sketch").addEventListener("click", () => sketch(false));
-$("s-address").addEventListener("click", () => copy(address(), "Copied: " + address()));
-$("s-link").addEventListener("click", () => copy(location.href, "Link copied"));
-$("s-zip").addEventListener("click", () => setTimeout(closePops, 0));
+// ---------- modes: Prototype and Draw share the layout; the dock's middle changes ----------
+S.mode = "proto";
+document.body.dataset.mode = "proto";
+async function setMode(mode) {
+  if (mode === S.mode) return;
+  if (S.mode === "draw" && S.beforeLeaveDraw) await S.beforeLeaveDraw();
+  closePops();
+  const run = () => {
+    document.body.dataset.mode = mode; S.mode = mode;
+    $("sketch").hidden = mode !== "draw";
+    $("mode-proto").setAttribute("aria-selected", String(mode === "proto"));
+    $("mode-draw").setAttribute("aria-selected", String(mode === "draw"));
+  };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!document.startViewTransition || reduce) { run(); return; }
+  document.documentElement.dataset.vt = mode === "draw" ? "to-draw" : "to-proto";
+  const t = document.startViewTransition(run);
+  try { await t.finished; } finally { delete document.documentElement.dataset.vt; }
+}
+S.setMode = setMode;
+const sketch = (markup) => (S.openSketch ? S.openSketch({ markup }) : setMode("draw"));
+$("mode-proto").addEventListener("click", () => setMode("proto"));
+$("mode-draw").addEventListener("click", () => (S.mode === "draw" ? null : S.openSketch ? S.openSketch({ resume: true }) : setMode("draw")));
 
 // ---------- frame ----------
 function onFrameReady() {
@@ -306,7 +330,7 @@ window.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const el = e.target instanceof Element ? e.target : null;
   if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || el.closest(".dialkit-root") || el.closest(".sketch") || el.closest(".handle"))) return;
-  if (!$("sketch").hidden) return;
+  if (S.mode === "draw") return;
   if (handleKey(e.key)) e.preventDefault();
 });
 

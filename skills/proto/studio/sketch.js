@@ -1,4 +1,6 @@
-// proto studio: Sketch and Mark up, built on Excalidraw (MIT, excalidraw.com).
+// proto studio: Draw mode, built on Excalidraw (MIT, excalidraw.com).
+// Draw shares the studio's layout: Excalidraw fills the window, the dock stays,
+// and its middle shows the sketch's name, Add screenshot, Copy image and Save.
 // Sketches save to prototypes/<slug>/sketches/<name>.excalidraw (the scene) and
 // <name>.png (what the AI looks at). Excalidraw loads from esm.sh on first use.
 
@@ -34,6 +36,7 @@ function mount(initialData) {
   const div = document.createElement("div");
   div.style.position = "absolute"; div.style.inset = "0";
   host.append(div);
+  api = null;
   root = createRoot(div);
   root.render(React.createElement(lib.Excalidraw, {
     initialData,
@@ -49,14 +52,15 @@ function blobToDataURL(blob) {
 }
 
 async function addScreenshot() {
-  $("sketch-hint").textContent = "Taking a screenshot…";
+  if (!api) return;
+  toast("Taking a screenshot…");
   const q = new URLSearchParams({ w: String(S.frameWidth || 1280), h: String(S.frameHeight || 800) });
   if (S.version) q.set("v", S.version);
   if (S.option) q.set("o", S.option.toLowerCase());
   if (S.theme) q.set("theme", S.theme);
   if (S.tuneVars && Object.keys(S.tuneVars).length) q.set("tune", JSON.stringify(S.tuneVars));
   const res = await fetch(`/__proto/api/capture/${S.slug}?${q}`);
-  if (!res.ok) { $("sketch-hint").textContent = await res.text(); return; }
+  if (!res.ok) { toast(await res.text()); return; }
   const blob = await res.blob();
   const dataURL = await blobToDataURL(blob);
   const bmp = await createImageBitmap(blob);
@@ -65,14 +69,15 @@ async function addScreenshot() {
   const [img] = lib.convertToExcalidrawElements([{ type: "image", fileId, x: 0, y: 0, width: bmp.width, height: bmp.height, locked: true }]);
   api.updateScene({ elements: [img, ...api.getSceneElements()] });
   await new Promise((r) => setTimeout(r, 60));
-  api.scrollToContent(api.getSceneElements().filter((e) => e.id === img.id), { fitToViewport: true, viewportZoomFactor: 0.9 });
-  $("sketch-hint").textContent = `Screenshot of ${[S.slug, S.version, S.option].filter(Boolean).join(" ")}. Draw and write on top.`;
+  api.scrollToContent(api.getSceneElements().filter((e) => e.id === img.id), { fitToViewport: true, viewportZoomFactor: 0.85 });
+  toast(`Screenshot of ${[S.slug, S.version, S.option].filter(Boolean).join(" ")}. Draw and write on top.`);
 }
 
-async function open({ markup = false, name = null } = {}) {
-  const panel = $("sketch");
-  panel.hidden = false;
-  $("sketch-hint").textContent = "";
+// Open Draw: a named sketch, a new mark-up (screenshot first), a new blank sketch, or (resume) whatever was open last.
+async function openSketch({ markup = false, name = null, resume = false } = {}) {
+  const keep = resume && current.name && api;
+  await S.setMode("draw");
+  if (keep) return;
   await load();
   let initialData = { appState: { viewBackgroundColor: "#ffffff", currentItemStrokeColor: "#e03131", currentItemFontFamily: 2 } };
   if (name) {
@@ -114,15 +119,10 @@ async function save({ quiet = false } = {}) {
 }
 
 async function copyImage() {
-  const png = await exportPng();
+  const png = api && (await exportPng());
   if (!png) { toast("Nothing to copy yet"); return; }
   try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]); toast("Image copied. Paste it into any chat."); }
   catch { toast("Couldn't copy the image"); }
-}
-
-async function close() {
-  if (current.dirty) await save({ quiet: true });
-  $("sketch").hidden = true;
 }
 
 async function refreshList() {
@@ -137,21 +137,19 @@ async function refreshList() {
     b.children[0].src = `/f/${S.slug}/sketches/${encodeURIComponent(s.name)}.png?t=${encodeURIComponent(s.updated)}`;
     b.children[1].textContent = s.name;
     b.children[2].textContent = s.address || "";
-    b.addEventListener("click", () => { try { $("versions").hidePopover(); } catch {} });
-    b.addEventListener("click", () => open({ name: s.name }));
+    b.addEventListener("click", () => { try { $("versions").hidePopover(); } catch {} openSketch({ name: s.name }); });
     li.append(b); return li;
   }));
 }
 
-window.addEventListener("proto:sketch", (e) => open(e.detail || {}));
-window.__protoSketch = { api: () => api, lib: () => lib };
+S.openSketch = openSketch;
+S.beforeLeaveDraw = async () => { if (current.dirty) await save({ quiet: true }); };
 $("sketch-save").addEventListener("click", () => save());
 $("sketch-copy").addEventListener("click", copyImage);
 $("sketch-shot").addEventListener("click", addScreenshot);
-$("sketch-close").addEventListener("click", close);
 window.addEventListener("keydown", (e) => {
-  if ($("sketch").hidden) return;
+  if (S.mode !== "draw") return;
   if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); save(); }
-  else if (e.key === "Escape" && !document.activeElement.closest(".excalidraw input, .excalidraw textarea")) { e.preventDefault(); close(); }
 });
+window.__protoSketch = { api: () => api, lib: () => lib };
 refreshList();

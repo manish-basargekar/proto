@@ -19,29 +19,40 @@
   <script>window.__protoStudio = {{STATE}};</script>
 </head>
 <body>
-  <!-- The prototype fills the window (or sits in a frame: View, or F). The studio floats on top: Share and DialKit top right, the dock (movable) for everything else. -->
+  <!-- Two modes, one layout. Prototype: the prototype fills the window (or a frame: View, or F), DialKit top right with Share and Tune. Draw: Excalidraw fills the window. The dock (movable) is in both; its middle changes with the mode. -->
   <main class="stage" id="stage">
     <div class="wrap" id="wrap"><iframe id="frame" title="{{TITLE}}"></iframe></div>
   </main>
 
   <div class="chrome" id="chrome">
-    <div class="right" id="right">
-      <button class="dbtn solid" id="b-share" popovertarget="m-share">Share</button>
-    </div>
-
     <div class="dock" id="dock" role="toolbar" aria-label="proto">
       <button class="handle" id="handle" title="Drag to move · double-click to put it back" aria-label="Move the dock"><svg viewBox="0 0 8 14" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="7" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="2" cy="12" r="1.1"/><circle cx="6" cy="12" r="1.1"/></svg></button>
       <a class="dbtn icon" href="/" title="All prototypes" data-full><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5.5" y="5.5" width="7" height="7" rx="1.5"/></svg><span class="sr">All prototypes</span></a>
       <button class="dbtn where" id="where" popovertarget="versions" title="Versions and sketches (V)">
         <span class="where-title">{{TITLE}}</span><span class="where-at" id="where-at"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg>
       </button>
-      <span class="vr" data-full data-opts></span>
-      <div class="tabs" id="tabs" data-full data-opts></div>
+      <div class="modes" role="tablist" aria-label="Mode" data-full>
+        <button role="tab" id="mode-proto" aria-selected="true">Prototype</button>
+        <button role="tab" id="mode-draw" aria-selected="false">Draw</button>
+      </div>
+      <!-- Prototype tools -->
+      <div class="group" data-for="proto" data-full>
+        <span class="vr" data-opts></span>
+        <div class="tabs" id="tabs" data-opts></div>
+        <span class="vr"></span>
+        <button class="dbtn" popovertarget="m-view">View<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg></button>
+      </div>
+      <!-- Draw tools -->
+      <div class="group" data-for="draw" data-full>
+        <span class="vr"></span>
+        <input class="name" id="sketch-name" aria-label="Sketch name" spellcheck="false">
+        <button class="dbtn" id="sketch-shot" title="Add a screenshot of the prototype as you last saw it">Add screenshot</button>
+        <button class="dbtn" id="sketch-copy" title="Copy as an image, to paste into any chat">Copy image</button>
+        <button class="dbtn solid" id="sketch-save" title="Save (⌘S)">Save</button>
+      </div>
       <span class="vr" data-full></span>
-      <button class="dbtn" popovertarget="m-view" data-full>View<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg></button>
-      <button class="dbtn" popovertarget="m-draw" data-full>Draw<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg></button>
       <button class="dbtn icon" popovertarget="m-settings" title="Settings" data-full><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="sr">Settings</span></button>
-      <button class="dbtn icon" id="collapse" title="Collapse the dock" aria-label="Collapse the dock" aria-expanded="true"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 2.5L4 5l2.5 2.5"/></svg></button>
+      <button class="dbtn icon" id="collapse" title="Collapse the dock" aria-label="Collapse the dock" aria-expanded="true"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 2.5L4 5l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </div>
 
@@ -61,10 +72,6 @@
     <div class="field"><span>Motion</span><div class="seg" role="group" aria-label="Motion speed"><button data-speed="1">1×</button><button data-speed="0.25">¼×</button><button data-speed="0.1">0.1×</button></div></div>
   </div>
 
-  <div class="pop" popover id="m-draw" aria-label="Draw">
-    <button class="item" id="d-markup"><span class="lab">Mark up this view</span><kbd>M</kbd></button>
-    <button class="item" id="d-sketch"><span class="lab">New sketch</span><kbd>K</kbd></button>
-  </div>
 
   <div class="pop" popover id="m-settings" aria-label="Settings">
     <div class="field"><span>Appearance</span><div class="seg" role="group" aria-label="Appearance"><button data-ui-set="dark">Dark</button><button data-ui-set="light">Light</button></div></div>
@@ -73,30 +80,15 @@
     <div class="keyrow"><span>Options</span><kbd>1–9 · ← →</kbd></div>
     <div class="keyrow"><span>Replay · slow motion</span><kbd>R · S</kbd></div>
     <div class="keyrow"><span>Versions · Tune</span><kbd>V · T</kbd></div>
-    <div class="keyrow"><span>Mark up · sketch</span><kbd>M · K</kbd></div>
+    <div class="keyrow"><span>Draw on this view · blank sketch</span><kbd>M · K</kbd></div>
     <div class="keyrow"><span>Full screen · framed</span><kbd>F</kbd></div>
     <div class="keyrow"><span>Only the dock · nothing</span><kbd>H · ⇧H</kbd></div>
   </div>
 
-  <div class="pop" popover id="m-share" aria-label="Share">
-    <a class="item" id="s-zip" download><span class="lab">Download zip</span><small id="s-zip-sub"></small></a>
-    <button class="item" id="s-address"><span class="lab">Copy address</span><small id="s-address-sub"></small></button>
-    <button class="item" id="s-link"><span class="lab">Copy link</span><small>this computer</small></button>
-    <a class="item" id="s-raw" target="_blank" rel="noreferrer"><span class="lab">Open on its own</span><small>new tab</small></a>
-  </div>
 
   <button class="dbtn show-chrome" id="show-chrome" hidden>Show controls</button>
 
-  <section class="sketch" id="sketch" hidden aria-label="Sketch">
-    <div class="sketch-bar">
-      <input id="sketch-name" aria-label="Sketch name" spellcheck="false">
-      <span class="sketch-hint" id="sketch-hint"></span>
-      <span class="spacer"></span>
-      <button class="dbtn" id="sketch-shot" title="Add a screenshot of the current view">Add screenshot</button>
-      <button class="dbtn" id="sketch-copy" title="Copy as an image, to paste into any chat">Copy image</button>
-      <button class="dbtn solid" id="sketch-save">Save</button>
-      <button class="dbtn" id="sketch-close" title="Close (Esc saves first)">Close</button>
-    </div>
+  <section class="sketch" id="sketch" hidden aria-label="Draw">
     <div class="sketch-canvas" id="sketch-canvas"><p class="sketch-loading">Loading Excalidraw…</p></div>
   </section>
 

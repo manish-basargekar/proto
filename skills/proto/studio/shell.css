@@ -53,7 +53,7 @@ kbd{font:400 12px/1 var(--s-mono);color:var(--s-muted)}
 iframe{display:block;width:100%;height:100%;border:0;background:#ffffff}
 
 /* Hiding: H keeps only the dock, Shift+H hides everything */
-body[data-chrome="dock"] .right,body[data-chrome="dock"] .dialkit-root{display:none}
+body[data-chrome="dock"] .dialkit-root{display:none}
 body[data-chrome="none"] .chrome,body[data-chrome="none"] .dialkit-root{display:none}
 
 /* Controls */
@@ -66,11 +66,8 @@ body[data-chrome="none"] .chrome,body[data-chrome="none"] .dialkit-root{display:
 @media (hover:hover){.dbtn:hover{background:var(--s-hover)}.dbtn.solid:hover{background:var(--s-solid);opacity:.88}}
 .dbtn:active{transform:scale(.97)}
 
-/* Top right: Share (DialKit's own icon sits under it) */
-.right{position:fixed;top:16px;right:16px;z-index:20;display:flex;gap:8px}
-.right .dbtn{height:36px;padding:0 14px;border:1px solid var(--s-border);background:var(--s-panel);box-shadow:var(--s-shadow)}
-.right .dbtn.solid{background:var(--s-solid);border-color:var(--s-solid)}
-.dialkit-panel[data-position="top-right"]{top:64px;right:16px}
+/* Top right: DialKit, with Share as its first section */
+.dialkit-panel[data-position="top-right"]{top:16px;right:16px}
 
 /* The dock: a full pill */
 .dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:5px;max-width:calc(100vw - 32px);
@@ -139,18 +136,45 @@ body[data-chrome="none"] .chrome,body[data-chrome="none"] .dialkit-root{display:
 html[data-ui] .dialkit-root{--dial-glass-bg:var(--s-panel);--dial-dropdown-bg:var(--s-pop);--dial-border:var(--s-border);--dial-border-hover:var(--s-border-strong);--dial-shadow:var(--s-shadow);--dial-backdrop-blur:0px;font-family:var(--s-font)}
 html[data-ui] .dialkit-panel-inner{border-radius:12px}
 
-/* Sketch (Excalidraw) */
-.sketch{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--s-panel)}
-.sketch[hidden]{display:none}
-.sketch-bar{display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;border-bottom:1px solid var(--s-border);flex:none}
-.sketch-bar .dbtn{border:1px solid var(--s-border)}
-.sketch-bar .dbtn.solid{border-color:var(--s-solid)}
-.sketch-bar input{font:500 13px/1 var(--s-font);color:var(--s-text);border:1px solid var(--s-border);background:transparent;border-radius:999px;height:32px;padding:0 14px;width:220px}
-.sketch-hint{color:var(--s-muted);font-size:12px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spacer{flex:1}
-.sketch-canvas{position:relative;flex:1;min-height:0}
+/* Modes: the dock's middle changes; everything else stays */
+.modes{display:flex;gap:2px;padding:2px;margin:0 4px;border-radius:999px;background:var(--s-hover)}
+.modes button{height:28px;padding:0 12px;border-radius:999px;color:var(--s-muted);display:inline-flex;align-items:center;transition:color .15s ease,background-color .15s ease}
+.modes button[aria-selected="true"]{background:var(--s-active);color:var(--s-text);box-shadow:inset 0 0 0 1px var(--s-border-strong)}
+@media (hover:hover){.modes button:not([aria-selected="true"]):hover{color:var(--s-text)}}
+.group{display:flex;align-items:center;gap:2px;min-width:0}
+body:not([data-mode="draw"]) .group[data-for="draw"],body[data-mode="draw"] .group[data-for="proto"]{display:none}
+.name{font:500 13px/1 var(--s-font);color:var(--s-text);height:32px;width:150px;padding:0 12px;border:1px solid var(--s-border);border-radius:999px;background:transparent;outline:none}
+.name:focus-visible{border-color:var(--s-border-strong)}
+
+/* DialKit: no ×; its round icon still reopens it when collapsed. Hidden while drawing. */
+.dialkit-panel-inner:not([data-collapsed="true"]) .dialkit-panel-icon{display:none}
+body[data-mode="draw"] .dialkit-root{display:none}
+/* Its title says proto, and Share (the first section) has no version menu or copy button */
+.dialkit-folder-root > .dialkit-panel-header .dialkit-folder-title-row > *{display:none}
+.dialkit-folder-root > .dialkit-panel-header .dialkit-folder-title-row::before{content:"proto";font:600 14px/1 var(--s-font);color:var(--s-text)}
+.dialkit-folder-inner > .dialkit-folder-section:first-child .dialkit-panel-section-toolbar-clip{display:none}
+
+/* Draw: Excalidraw fills the window, under the dock */
+.sketch{position:fixed;inset:0;z-index:15;background:var(--s-panel)}
+.sketch-canvas{position:absolute;inset:0}
 .sketch-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--s-muted)}
 
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Switching modes (View Transitions): the prototype sinks back, the canvas rises in, the dock reshapes */
+.stage{view-transition-name:stage}
+.sketch{view-transition-name:canvas}
+.dock{view-transition-name:dock}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(dock){animation-duration:.3s;animation-timing-function:var(--s-ease)}
+::view-transition-old(dock),::view-transition-new(dock){animation-duration:.2s;height:100%}
+html[data-vt="to-draw"]::view-transition-old(stage){animation:.26s var(--s-ease) both vt-sink}
+html[data-vt="to-draw"]::view-transition-new(canvas){animation:.3s var(--s-ease) both vt-rise}
+html[data-vt="to-proto"]::view-transition-old(canvas){animation:.22s var(--s-ease) both vt-drop}
+html[data-vt="to-proto"]::view-transition-new(stage){animation:.3s var(--s-ease) both vt-lift}
+@keyframes vt-sink{to{opacity:0;transform:scale(.94)}}
+@keyframes vt-rise{from{opacity:0;transform:translateY(32px)}}
+@keyframes vt-drop{to{opacity:0;transform:translateY(32px)}}
+@keyframes vt-lift{from{opacity:0;transform:scale(.94)}}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 @media (max-width:720px){.where{max-width:40vw}}
 #versions{width:340px}
