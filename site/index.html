@@ -60,7 +60,10 @@ footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-si
     <li><strong>Questions before building.</strong> If your request is thin, proto asks a few quick questions and for an example you like, so the first version is close.</li>
     <li><strong>Your brand, every time.</strong> Point it at your website, repo or guidelines once. Every prototype follows it.</li>
     <li><strong>Good by default.</strong> Real content, accessible, responsive, light and dark, motion that feels right.</li>
-    <li><strong>Directions to compare.</strong> Ask for options and get three different takes in one page. Press 1, 2, 3 to flip.</li>
+    <li><strong>Options to compare.</strong> Ask for options and get three different takes, lettered A, B, C, with a note on when each wins and which one proto would pick. Press 1, 2, 3 to flip.</li>
+    <li><strong>Tune by hand.</strong> Sliders for the values that matter: radius, spacing, bounce, colour. Your AI reads what you set.</li>
+    <li><strong>Checks its own work.</strong> Before you see anything, proto checks it at phone and desktop size, with worst-case data, for accessibility, and for values that don't come from your brand.</li>
+    <li><strong>Learns your taste.</strong> Correct it once ("don't move the button") and every future prototype follows the rule.</li>
     <li><strong>Every version saved.</strong> Go back to any earlier version; nothing is ever lost.</li>
     <li><strong>A gallery.</strong> All your prototypes and their versions in one place, with your brand in its own tab.</li>
     <li><strong>Zip to share.</strong> One file that opens offline in any browser.</li>
@@ -103,7 +106,7 @@ When it's done, use the proto skill to set up my proto workspace and ask me what
 /plugin install proto@proto</pre>
     <button class="copy" type="button" data-copy="plugin">Copy</button>
   </div>
-  <p class="note">Type these inside Claude Code. To get updates automatically, open <code>/plugin</code>, go to Marketplaces, choose proto and turn on auto-update.</p>
+  <p class="note">Type these inside Claude Code. The plugin also runs proto's checks automatically after every edit and before Claude says it's done. To get updates automatically, open <code>/plugin</code>, go to Marketplaces, choose proto and turn on auto-update.</p>
 
   <h2 id="use">Use it</h2>
   <p>Just ask. A few ways to start:</p>
@@ -115,13 +118,14 @@ When it's done, use the proto skill to set up my proto workspace and ask me what
     <li>“Zip the pricing page so I can send it.”</li>
     <li>“Open my proto gallery.”</li>
   </ul>
-  <p class="muted">While a prototype is open: <code>1</code>–<code>9</code> or the arrow keys switch directions, <code>R</code> replays animations, and the grid button goes to the gallery.</p>
+  <p class="muted">In the studio: <code>1</code>–<code>9</code> or the arrow keys switch options, <code>R</code> replays animations, <code>S</code> slows them down, <code>D</code> flips to worst-case data, <code>V</code> and <code>T</code> show or hide Versions and Tune. Every view has an address like <code>pricing v3 B</code> (version 3, option B) that you can say to your AI.</p>
 
   <h2 id="where">Where your work lives</h2>
   <p>Everything stays on your computer, in one folder:</p>
   <div class="tree">~/Prototypes
 ├── prototypes/     one folder per prototype
 ├── brand/          your brand guide and styles
+├── TASTE.md        rules learned from your corrections
 └── exports/        zips you've made</div>
   <p class="note">Every saved version is kept inside this folder (using git, which proto handles for you).</p>
 
@@ -137,7 +141,7 @@ When it's done, use the proto skill to set up my proto workspace and ask me what
     <dd>Run <code>npx skills remove proto -g</code>. Your Prototypes folder stays.</dd>
   </dl>
 
-  <footer>proto 0.1 · by Alt Carbon Design</footer>
+  <footer>proto 0.2 · by Alt Carbon Design</footer>
 </main>
 <script>
   for (const b of document.querySelectorAll(".copy")) {

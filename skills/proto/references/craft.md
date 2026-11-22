@@ -1,72 +1,94 @@
-# Craft: what "looks good by default" means
+# Craft
 
 ## Foundations
-- Link `../../brand/tokens.css` then `../../brand/base.css`. Use tokens for every value: `var(--space-4)`, `var(--fs-lg)`, `var(--color-accent)`, `var(--radius-md)`. Raw values only for 1-3px hairlines and drawn geometry.
-- Font roles, not families: `var(--font-text)` for reading, `var(--font-ui)` for controls and labels.
-- Semantic HTML: `main`, `header`, `nav`, `section` with headings in order, `button` for actions, `a` for navigation, `label` for every input, `ul` for lists.
+- Link `../../brand/tokens.css`, then `../../brand/base.css`, before the prototype's own styles.
+- Take every value from a token. A value the scale lacks: use the nearest step, or derive it from tokens with `calc()` or `color-mix()`. Never a new raw number or hex.
+- Use font roles, never families: `--font-text` for reading, `--font-ui` for controls, labels, nav, dates and captions, `--font-display` for headlines, `--mono` for code only.
+- Use the element that means the thing: `button` for actions, `a` for navigation, `ul`/`ol` for lists, `table` for tabular data, `form` around inputs. Headings, landmarks and labels: access.md.
+- Native before custom: `dialog`, `details`, `popover`, `select`, `input type="date"`. Build a custom control only when the native one can't show the idea.
+
+## Type
+- Sizes from `--fs-*` only. Body text at `--fs-base`; nothing the user must read below `--fs-xs`.
+- Line height by job: `--lh-body` for paragraphs, `--lh-snug` for headings, `--lh-tight` for display, `--lh-ui` for controls.
+- `--track-tight` on display sizes; `--track-caps` only on all-caps text.
+- Weights 400 and up. Headings at `--weight-medium` or `--weight-bold`. Weight never changes on hover or selection.
+- Paragraphs at most `var(--measure)` wide. `text-wrap: balance` on headings, `text-wrap: pretty` on paragraphs.
+- `font-variant-numeric: tabular-nums` on prices, counts, times, tables and anything that updates.
+- Typographic characters: … “ ” ’ – ×. `&nbsp;` between a number and its unit (`12&nbsp;kg`, `⌘&nbsp;K`).
+- Build hierarchy from size, weight and `--color-muted`. At most 4–5 sizes on one screen.
+- Unless the brief or brand asks, leave out the generated-page tells: one coloured or italic word in a headline, an all-caps label over every heading, meta joined with ` · `, `→` after button text, mono for small labels.
+
+## Layout and space
+- Mobile first. Let flex and grid size things; no fixed widths or heights on boxes that hold content.
+- Space from `--space-*`. Tight inside a group (`--space-2`–`--space-3`), clearly wider between groups (`--space-8` and up). Reuse the same few steps across the screen.
+- Separate with space first, then a line, then a surface. A card only for a thing the user can open, select or move.
+- Radius follows size: small on controls, larger on containers. Nested corners are concentric: inner radius = outer radius − padding.
+- Every edge lines up with another edge, a column or a baseline. Optical nudges of 1–2px are allowed with a `/* optical */` comment.
+- One primary action per screen; every other action looks quieter.
+- Add a breakpoint only when the layout changes, not to fix a size.
+- Phone width and touch: access.md. Empty, huge and long data: stress.md.
+
+## Colour
+- `--color-*` only. The accent marks the primary action, the selection, focus and the one thing to notice; keep it to a small share of the screen.
+- Secondary text is `--color-muted`, never lowered opacity.
+- Depth: `--color-bg`, then `--color-surface`, then `--color-surface-2`. Borders in `--color-line`. Shadows only on what floats: menus, dialogs, dragged items.
+- On a tinted surface, tint its borders toward the same hue with `color-mix()`.
+- Success, warning and danger mean status only, never decoration or a series colour.
+- Hover, pressed and selected states have more contrast than rest.
+- No gradients, glows or washes unless the brand uses them.
+- Check every theme the brand defines; build none it doesn't.
 
 ## Content
-- Real, plausible content: names, prices, dates, counts, avatars (initials or simple shapes, no stock-photo hotlinks). Never lorem ipsum.
-- Write copy in the brand's voice. Specific beats clever.
-- Show the states that matter: empty, loading, error, very long names, many items. A small "State" switch is fine when there are several.
+- Use the user's words, names and numbers exactly as given. Don't rewrite their copy unless asked.
+- Fill gaps with real-sounding specifics for this audience: names, places, prices, dates. Never lorem ipsum, "Item 1" or "John Doe". List what you invented in your reply.
+- Make it correct: totals add up, counts match the list, dates agree with each other and with today, facts are true.
+- Format numbers, money and dates with `Intl` for the audience's locale.
+- Every element earns its place. No decorative stats, kickers, badges, "Trusted by" logo strips, invented testimonials, or 01/02/03 markers on content that isn't a sequence.
+- Copy is plain and specific: sentence case unless the brand says otherwise; a button says what happens ("Send invoice", not "Submit"); one name for one action through the flow ("Publish" → "Published").
+- Errors say what happened and how to fix it, without apology. Empty states say how to start.
+- No hotlinked stock images. Use files in the prototype's folder; otherwise initials for people and a plain `--color-surface-2` block at the real aspect ratio for media.
 
-## Layout
-- Mobile first; check 360px, 768px and 1280px+. Let flex and grid size things; avoid fixed widths and heights.
-- Text column at `var(--measure)`. Generous, consistent spacing from the scale; group related things tightly, separate groups clearly.
-- One clear primary action per screen.
+## Components and controls
+- Each action lives in one place: on the canvas or in a panel, never both.
+- Group controls by the user's task ("Shipping", "Payment"), not by control type.
+- Labels of one to three words. A tooltip only when it adds what the label can't; never one that repeats it.
+- Before real content exists, show an empty state that says how to begin. No placeholder artwork or fake sample output.
+- Export, download and copy produce exactly what was asked for, nothing extra.
+- Every control responds. A path the prototype doesn't cover says, in place, where it would lead.
+- Buttons have rest, hover, pressed, focus, disabled and loading states. Loading keeps the label and adds an indicator.
+- Toggles apply at once. Destructive actions get Undo, or a confirm when Undo is impossible.
+- Feedback appears next to what triggered it (a check after Copy); a toast only for things that happen elsewhere.
+- Tooltips: nothing clickable inside, none on disabled controls.
+- One icon set per prototype, one stroke weight, sized to the text beside it.
+- Labels, forms, targets and keyboard: access.md. Motion: motion.md. Live values: tune.md. Libraries: libraries.md.
 
-## Accessibility (not optional)
-- Text contrast at least 4.5:1 (3:1 for large text and UI borders that carry meaning).
-- Visible focus on everything (base.css has it; don't remove it). Everything works with the keyboard in a sensible order.
-- Hit targets at least 24px, 44px on touch. Inputs at least 16px font on mobile.
-- Images have `alt` (empty for decorative). Icon-only buttons have `aria-label`.
-- Honour `prefers-reduced-motion` (base.css shortens animations; don't rely on motion to convey meaning).
-- Light and dark both work (the tokens handle it; test both).
+## Range
+What each Range stop (brief.md) changes:
 
-## Motion
-- Purposeful only: entering, leaving, responding to a press. Not decoration.
-- `transform` and `opacity` only. Durations 150-300ms for UI. `--ease-out` for things entering, never ease-in. Press feedback scale ~0.97. Things appear from ~0.95 scale, never from 0.
-- Hover effects inside `@media (hover:hover)`.
+| | Safe | Spread | Wild |
+| --- | --- | --- | --- |
+| Patterns | Conventions the user already knows | Less common patterns, each still obvious to use | Breaks conventions in layout, type, interaction and motion |
+| Brand | Exactly as defined | Fully on brand | May bend it: push colour to extremes, add a display face |
+| Options differ | On the round's axis, in small steps | On the round's axis, obvious at a glance | On several axes at once |
+| Largest type | Up to `--fs-3xl` | Up to `--fs-4xl` | Beyond, as `calc(var(--fs-4xl) * 2)` or more |
 
-## Directions (variants)
-When asked for options, each direction must be a different answer to the brief, not a recolour. Name each direction by its idea ("Quiet", "Editorial", "Playful", "Dense"), and make each one differ on at least one real axis: layout, density, hierarchy, personality, interaction model or motion story. If two would differ only in colour or copy, replace one. Each must work fully on its own.
+- Before any code, write each option's direction under Options in BRIEF.md: the idea, type pairing, colour use, composition, its one memorable moment.
+- Draw choices from the subject: its materials, objects, vocabulary and artefacts (a timetable, a lab label, a receipt), not from the last prototype.
+- Test the plan: if a similar brief would produce the same plan, change the part that would repeat.
+- Spread, layout axis: a different layout model per option (single column, split, grid, list, stacked panels). Personality axis: a different voice through scale contrast, weight and spacing, from the brand's own fonts and tokens.
+- Wild: give each option one bold composition, such as an asymmetric or broken grid, overlap, type used as image, an oversized number, direct manipulation (drag, scrub, scroll-driven) instead of buttons.
+- Spread and Wild may add texture: grain from an SVG `feTurbulence` filter, a pattern from brand shapes, rules and frames as structure. Never behind body text.
+- Spend the boldness in one place per option and keep the rest quiet. Before showing, remove one decoration.
+- Safe still gets full polish; familiar is not plain.
 
-```html
-<section data-variant="Quiet">…</section>
-<section data-variant="Editorial">…</section>
-<section data-variant="Playful">…</section>
-```
-proto shows a picker (keys 1-9, arrows, R replays animations and fires `proto:replay` on `window` for scripted motion). Keep shared styles outside the sections and scope each direction's styles to it: `[data-variant="Quiet"] .card{…}`. Present them with one line each: when it's the right choice and its cost.
+## Charts
+- Pick the form by the job: one number is a stat with a label, not a chart; comparison is sorted bars; change over time is a line; part of a whole (6 parts or fewer) is one stacked bar, not a pie.
+- One y-axis per chart. Two measures on different scales get two charts. Bars start at zero.
+- Colour by job: one series in `--color-accent`; categories in a fixed order that follows the entity, never re-coloured when a filter hides some; magnitude in one hue from light to dark; status colours only for status.
+- More than about 7 categories: highlight the one that matters and grey the rest, or use a table.
+- Thin marks; solid hairline gridlines in `--color-line`; axis text in `--color-muted` at `--fs-xs` with tabular numbers. Text never takes a series colour.
+- A legend for two or more series; label directly only the few points that matter (latest, highest).
+- Hover shows exact values in a tooltip, with a hit area larger than the mark.
+- Data looks real: believable noise, seasonality and outliers, never a perfect curve.
 
-## Live controls (Tweakpane)
-When a value should be felt out by hand, add a small panel bound to CSS variables. Pin the version.
-
-```html
-<script type="module">
-  import {Pane} from 'https://cdn.jsdelivr.net/npm/tweakpane@4.0.5/dist/tweakpane.min.js';
-  const P = {radius: 16, gap: 24, accent: '#2f5bea'};
-  const apply = () => {
-    const s = document.documentElement.style;
-    s.setProperty('--card-radius', P.radius + 'px');
-    s.setProperty('--card-gap', P.gap + 'px');
-    s.setProperty('--color-accent', P.accent);
-  };
-  const pane = new Pane({title: 'Tune', expanded: false});
-  pane.addBinding(P, 'radius', {min: 0, max: 40, step: 1});
-  pane.addBinding(P, 'gap', {min: 8, max: 64, step: 4});
-  pane.addBinding(P, 'accent');
-  pane.addButton({title: 'Copy values for AI'}).on('click', () =>
-    navigator.clipboard.writeText('Use these values: ' + JSON.stringify(P)));
-  pane.on('change', apply); apply();
-</script>
-```
-Expose 3-6 values with sane ranges, named in the user's words. When the user pastes values back, write them into the CSS as the new defaults and save a version.
-
-## Allowed libraries
-Plain HTML, CSS and JS first. When something needs a library, load it from jsDelivr with an exact version:
-- Tweakpane `tweakpane@4.0.5` (controls), Motion `motion` (animation sequences, springs), GSAP `gsap` (timelines, scroll), three.js `three` (3D), Lucide `lucide` (icons, or inline SVG), Chart.js / D3 (charts), Lenis (smooth scroll, only if asked).
-- Check the current version with `npm view <pkg> version` and pin it. No build steps, no frameworks unless the user asks.
-- Files the prototype needs (images, video, fonts it's allowed to use) go in its own folder.
-
-## Before showing it
-Open it (`proto open <slug>`). If you can see the browser: phone and desktop widths, light and dark, every variant, every interactive state, the keyboard (Tab through it). Check the console is clean. Fix, then show.
+Sources: Emil Kowalski, emil-design-eng (MIT); Manish Basargekar, ui-foundations (licence not stated), condensing Vercel's Web Interface Guidelines (MIT) and Rauno Freiberg's Web Interface Guidelines (licence not stated); Anthropic, frontend-design (Apache-2.0); Luis Bizarro, creative-development (licence not stated); Pixel Point, Toolcraft (MIT); dataviz skill bundled with Claude Code (licence not stated).

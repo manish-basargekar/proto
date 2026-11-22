@@ -1,33 +1,43 @@
-# Setting a brand
+# Brand
 
-The brand lives in the workspace's `brand/` folder and every prototype follows it:
+A brand is the workspace's `brand/` folder. Every prototype follows it.
 
-- `BRAND.md`: the guide, in plain words. Shown on the studio's Brand tab.
-- `tokens.css`: the values. **Keep every token name** (prototypes depend on them); change the values, add tokens if the brand needs them.
-- `base.css`: proto's defaults built from the tokens. Leave it alone unless the brand needs a different base (e.g. a serif body).
+| File | Holds |
+|---|---|
+| `BRAND.md` | The guide in words: summary, voice, colour, type, shape and motion, logo, sources. Shown in the studio's Brand tab. |
+| `tokens.css` | The values. Keep every token name; change values; add tokens the brand needs. |
+| `base.css` | proto's defaults built from the tokens. Change it only when the brand needs a different base (a serif body, square corners everywhere). |
+| `brand.json` | Optional. `{"name": "…", "themes": ["Paper", "Night"]}`. List themes only when the brand has them. |
+| `fonts/`, `logo.svg` | Only files the brand is licensed to use on the web. |
 
-## From a source
+## Themes
+- No themes by default. Add them only when the brand defines them or the user asks.
+- Each theme is a block in `tokens.css`: `:root[data-theme="Night"] {…}` overriding colour tokens only. The first theme in `brand.json` is the `:root` default.
+- The studio shows a theme switch only when `brand.json` lists two or more themes. Every option must work in every theme.
 
-| Source | How |
-| --- | --- |
-| Website | Fetch the page (and one or two inner pages). Read the CSS: custom properties, font-face rules, the colours and sizes actually used on headings, body, buttons and links. Screenshot it if you can see a browser. |
-| Repo | Look for tokens or theme files (`tokens.*`, `theme.*`, `tailwind.config.*`, `globals.css`, `:root` blocks, design-system packages) and the fonts it loads. |
-| Guidelines (PDF, Figma export, doc, design.md) | Read colours (hex), typefaces and weights, the type scale, spacing, radius, logo rules, voice and tone. |
-| Screenshot or a product name | Infer carefully, and say what was inferred. |
+## Setting a brand from a source
+| Source | Read |
+|---|---|
+| A brand `.md` file someone shared | Everything it states. It wins over anything inferred. |
+| A brand folder | Use it as-is. Copy it into `brand/`. |
+| A website | Its CSS: custom properties, font faces, the colours and sizes used on headings, body, buttons, links. One or two inner pages too. Screenshot it if you can see a browser. |
+| A repo | Token and theme files (`tokens.*`, `theme.*`, `tailwind.config.*`, `globals.css`, `:root` blocks) and the fonts it loads. |
+| Guidelines (PDF, Figma export, doc) | Colours, typefaces and weights, type scale, spacing, radius, logo rules, voice. |
+| A screenshot or a product name | Infer, and say what was inferred. |
 
-## What to extract
-1. **Colour**: background, surface, text, muted text, lines, one accent and its text colour, status colours. Dark mode values if the brand has them; otherwise derive a sensible dark set and say so.
-2. **Type**: the families for reading text and UI (and display, if different), weights used, the size steps. Map them onto `--fs-*`; keep about the same number of steps.
-3. **Space and shape**: base spacing unit, radius on buttons and cards, shadow style.
-4. **Motion**: easing and durations, if stated.
-5. **Voice**: 3-5 rules for how copy sounds, with an example.
-6. **Logo**: if a logo file is available and allowed, save it in `brand/` and note it in BRAND.md.
+## Extract
+1. Colour: background, surface, text, muted text, lines, one accent and the text on it, status colours. Themes only if the brand has them.
+2. Type: families for reading, UI and display; weights used; the size steps, mapped onto `--fs-*`.
+3. Space and shape: base unit, radius on controls and cards, shadow style.
+4. Motion: easing and durations, if stated.
+5. Voice: 3–5 rules for how copy sounds, each with an example.
+6. Logo: save it to `brand/` if a file is available and allowed.
 
 ## Fonts
-- Only load fonts the brand is allowed to use on the web: Google Fonts (`@import` at the top of tokens.css), the brand's own hosted files, or system fonts. Never copy font files you don't have the rights to into `brand/`.
-- If the brand font isn't available, name it first in the stack with the closest free alternative after it, and note the substitution in BRAND.md.
+- Load only fonts the brand may use on the web: Google Fonts (`@import` at the top of `tokens.css`), the brand's own hosted files, or system fonts. Never copy font files without the right to.
+- If the brand font isn't available, name it first in the stack with the closest free face after it, and note the swap in `BRAND.md`.
 
-## Write it down
-- Rewrite `BRAND.md` with sections: summary (one paragraph), Voice, Colour, Type, Shape and motion, Logo, Sources (where each thing came from, with links), Not found / assumed.
-- Update `tokens.css` values, check text contrast (body text at least 4.5:1 on its background, large text 3:1) and fix the values if the brand's own colours fail, noting it.
-- `proto save brand "Brand from <source>"`, then `proto open` and show the Brand tab (`<studio>/styles`).
+## Finish
+- Check contrast: body text at least 4.5:1 on its background, large text 3:1. If a brand colour fails, adjust it and note why in `BRAND.md`.
+- Write `BRAND.md` with a "Sources" section (where each value came from) and a "Not found / assumed" section.
+- `proto save brand "Brand from <source>"`, then show the Brand tab: `proto open --brand`.

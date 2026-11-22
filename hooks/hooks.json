@@ -1,0 +1,14 @@
+{
+  "description": "proto: load the workspace's brand and taste rules, check prototypes after every edit, and make sure changes are checked and saved before finishing.",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/proto/scripts/proto.mjs\" hook session-start" } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Write|Edit|MultiEdit", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/proto/scripts/proto.mjs\" hook post-edit" } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/proto/scripts/proto.mjs\" hook stop" } ] }
+    ]
+  }
+}

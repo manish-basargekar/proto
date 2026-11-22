@@ -9,7 +9,7 @@ import os from "node:os";
 import http from "node:http";
 import zlib from "node:zlib";
 import { spawn, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIG_DIR = process.env.PROTO_HOME || path.join(os.homedir(), ".proto");
@@ -88,12 +88,16 @@ function allTags(ws) {
 function dirtyPaths(ws) {
   // -z: NUL-separated, paths unquoted; raw: keep the leading status column.
   const raw = git(ws, ["status", "--porcelain", "-z", "-uall", "--", "prototypes", "brand"], { allowFail: true, raw: true });
-  return raw.split("\0").filter((l) => l.length > 3).map((l) => l.slice(3));
+  return raw.split("\0").filter((l) => l.length > 3).map((l) => l.slice(3)).filter((f) => !f.endsWith("/tune.json"));
 }
 
 function protoDirFor(ws, slug) {
   if (slug === "brand") return path.join(ws, "brand");
   return path.join(ws, "prototypes", slug);
+}
+function brandThemes(ws) {
+  const b = readJSON(path.join(ws, "brand", "brand.json"), {});
+  return Array.isArray(b.themes) ? b.themes.filter((t) => typeof t === "string") : [];
 }
 function relFor(slug) { return slug === "brand" ? "brand" : `prototypes/${slug}`; }
 
@@ -108,11 +112,14 @@ function listPrototypes(ws) {
       const slug = e.name;
       const meta = readJSON(path.join(dir, slug, "proto.json"), {});
       const stat = fs.statSync(path.join(dir, slug));
+      let newest = stat.mtimeMs;
+      const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const full = path.join(d, f.name); if (f.isDirectory()) walk(full); else newest = Math.max(newest, fs.statSync(full).mtimeMs); } };
+      walk(path.join(dir, slug));
       const versions = tags[slug] || [];
       return {
         slug, title: meta.title || titleFromSlug(slug), brief: meta.brief || "",
         created: meta.created || stat.birthtime.toISOString(),
-        modified: stat.mtime.toISOString(),
+        modified: new Date(newest).toISOString(),
         versions, unsaved: dirty.some((p) => p.startsWith(`prototypes/${slug}/`)),
       };
     })
@@ -270,17 +277,32 @@ async function startServer(ws, port) {
   const clients = new Set();
   const studio = await import(path.join(SKILL_DIR, "scripts", "studio.mjs"));
 
-  let timer = null; let lastPath = "";
+  const shell = await import(path.join(SKILL_DIR, "scripts", "shell.mjs"));
+  const emit = (event, data) => { for (const res of clients) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+  let timer = null, vtimer = null, lastPath = "";
   try {
     fs.watch(ws, { recursive: true }, (_e, file) => {
       if (!file) return;
       const p = file.split(path.sep).join("/");
-      if (p.startsWith(".git") || p.startsWith("exports/") || p.includes(".DS_Store")) return;
+      if (p.startsWith(".git/")) {
+        if (p.startsWith(".git/refs/tags") || p === ".git/packed-refs" || p === ".git/HEAD" || p.startsWith(".git/refs/heads")) {
+          clearTimeout(vtimer); vtimer = setTimeout(() => emit("versions", {}), 150);
+        }
+        return;
+      }
+      if (p.startsWith("exports/") || p.startsWith(".proto/") || p.includes(".DS_Store")) return;
       lastPath = p;
       clearTimeout(timer);
-      timer = setTimeout(() => { for (const res of clients) res.write(`event: change\ndata: ${JSON.stringify({ path: lastPath })}\n\n`); }, 80);
+      timer = setTimeout(() => emit("change", { path: lastPath }), 80);
     });
   } catch { /* recursive watch unsupported: no live reload */ }
+
+  const readBody = (req) => new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on("data", (c) => { size += c.length; if (size > 1e6) { reject(new Error("too large")); req.destroy(); } else chunks.push(c); });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -290,6 +312,7 @@ async function startServer(ws, port) {
         res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store", ...extra });
         res.end(body);
       };
+      const exists = (slug) => slugOk(slug) && fs.existsSync(path.join(ws, "prototypes", slug));
 
       if (p === "/__proto/events") {
         res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
@@ -298,11 +321,27 @@ async function startServer(ws, port) {
         return;
       }
       if (p === "/__proto/runtime.js") return send(200, runtimeSource(), TYPES[".js"]);
+      if (p === "/__proto/vendor/dialkit.js") return send(200, fs.readFileSync(path.join(SKILL_DIR, "vendor", "dialkit", "dialkit.js")), TYPES[".js"]);
+      if (p === "/__proto/vendor/dialkit.css") return send(200, fs.readFileSync(path.join(SKILL_DIR, "vendor", "dialkit", "dialkit.css")), TYPES[".css"]);
       if (p === "/favicon.ico") return send(200, studio.FAVICON_SVG, TYPES[".svg"]);
       if (p === "/__proto/api/prototypes") return send(200, JSON.stringify(listPrototypes(ws)), TYPES[".json"]);
-      const zipMatch = p.match(/^\/__proto\/zip\/([a-z0-9-]+)$/);
-      if (zipMatch) {
-        const slug = zipMatch[1];
+
+      let m = p.match(/^\/__proto\/api\/p\/([a-z0-9-]+)$/);
+      if (m) {
+        if (!exists(m[1])) return send(404, "{}", TYPES[".json"]);
+        const item = listPrototypes(ws).find((x) => x.slug === m[1]);
+        return send(200, JSON.stringify({ ...item, themes: brandThemes(ws) }), TYPES[".json"]);
+      }
+      m = p.match(/^\/__proto\/api\/tune\/([a-z0-9-]+)$/);
+      if (m && req.method === "POST") {
+        if (!exists(m[1])) return send(404, "{}", TYPES[".json"]);
+        const body = JSON.parse(await readBody(req));
+        writeJSON(path.join(ws, "prototypes", m[1], "tune.json"), body);
+        return send(200, "{}", TYPES[".json"]);
+      }
+      m = p.match(/^\/__proto\/zip\/([a-z0-9-]+)$/);
+      if (m) {
+        const slug = m[1];
         const tags = allTags(ws)[slug] || [];
         const v = url.searchParams.get("v") || (tags[0] && tags[0].version);
         if (!v) return send(409, "Save a version first.", TYPES[".txt"]);
@@ -313,27 +352,33 @@ async function startServer(ws, port) {
       if (p === "/" || p === "/index.html") return send(200, studio.galleryPage({ ws, prototypes: listPrototypes(ws), version: VERSION }));
       if (p === "/styles" || p === "/styles/") return send(200, studio.stylesPage({ ws, version: VERSION }));
 
-      // Saved version: /p/<slug>@v<N>/...
-      let m = p.match(/^\/p\/([a-z0-9-]+)@v(\d+)(\/.*)?$/);
+      // Studio: /p/<slug>[/vN][/<option>]
+      m = p.match(/^\/p\/([a-z0-9-]+)(?:\/(v\d+))?(?:\/([a-z0-9]+))?\/?$/i);
+      if (m) {
+        const [, slug, version, option] = m;
+        if (!exists(slug)) return send(404, studio.notFoundPage(), "text/html; charset=utf-8");
+        const meta = readJSON(path.join(ws, "prototypes", slug, "proto.json"), {});
+        return send(200, shell.shellPage({ slug, title: meta.title || titleFromSlug(slug), version: version ? version.toLowerCase() : null, option: option ? option.toUpperCase() : null, studioVersion: VERSION }));
+      }
+
+      // Frame, saved version: /f/<slug>@v<N>/...
+      m = p.match(/^\/f\/([a-z0-9-]+)@v(\d+)(\/.*)?$/);
       if (m) {
         const [, slug, n, restRaw] = m;
-        if (!restRaw) return send(302, "", TYPES[".txt"], { Location: `/p/${slug}@v${n}/` });
+        if (!restRaw) return send(302, "", TYPES[".txt"], { Location: `/f/${slug}@v${n}/${url.search}` });
         const rest = restRaw.endsWith("/") ? restRaw + "index.html" : restRaw;
-        const tag = `${slug}@v${n}`;
-        const file = `prototypes/${slug}${rest}`;
-        const data = git(ws, ["show", `${tag}:${file}`], { buffer: true, allowFail: true });
+        const data = git(ws, ["show", `${slug}@v${n}:prototypes/${slug}${rest}`], { buffer: true, allowFail: true });
         if (!data || !data.length) return send(404, "Not in this version.", TYPES[".txt"]);
-        if (rest.endsWith(".html"))
-          return send(200, injectRuntime(data.toString("utf8"), { mode: "serve", gallery: "/", version: "v" + n, latest: `/p/${slug}/`, slug }));
+        if (rest.endsWith(".html")) return send(200, injectRuntime(data.toString("utf8"), { mode: "frame" }));
         return send(200, data, typeOf(rest));
       }
 
-      // Working copy: /p/<slug>/... ; brand files: /brand/...
-      m = p.match(/^\/p\/([a-z0-9-]+)(\/.*)?$/);
+      // Frame, latest work: /f/<slug>/... ; brand files: /brand/...
+      m = p.match(/^\/f\/([a-z0-9-]+)(\/.*)?$/);
       let base, rest, slug = null;
       if (m) {
         slug = m[1];
-        if (!m[2]) return send(302, "", TYPES[".txt"], { Location: `/p/${slug}/` });
+        if (!m[2]) return send(302, "", TYPES[".txt"], { Location: `/f/${slug}/${url.search}` });
         base = path.join(ws, "prototypes", slug); rest = m[2];
       } else if (p.startsWith("/brand/")) {
         base = path.join(ws, "brand"); rest = p.slice("/brand".length);
@@ -343,13 +388,13 @@ async function startServer(ws, port) {
       const full = path.join(base, rest);
       if (!full.startsWith(base + path.sep) && full !== base) return send(403, "Forbidden", TYPES[".txt"]);
       if (!fs.existsSync(full) || fs.statSync(full).isDirectory()) {
-        if (fs.existsSync(full) && fs.statSync(full).isDirectory()) return send(302, "", TYPES[".txt"], { Location: p + "/" });
+        if (fs.existsSync(full) && fs.statSync(full).isDirectory()) return send(302, "", TYPES[".txt"], { Location: p + "/" + url.search });
         return send(404, "Not found", TYPES[".txt"]);
       }
       if (slug && full.endsWith(".html")) {
         const html = fs.readFileSync(full, "utf8");
         if (url.searchParams.has("proto-thumb")) return send(200, html); // gallery thumbnails: no chrome
-        return send(200, injectRuntime(html, { mode: "serve", gallery: "/", version: null, slug, events: "/__proto/events" }));
+        return send(200, injectRuntime(html, { mode: "frame" }));
       }
       res.writeHead(200, { "Content-Type": typeOf(full), "Cache-Control": "no-store" });
       fs.createReadStream(full).pipe(res);
@@ -394,6 +439,55 @@ function openInBrowser(url) {
   try { spawn(cmd[0], cmd[1], { detached: true, stdio: "ignore" }).unref(); } catch {}
 }
 
+// ---------- Claude Code hooks (plugin installs only) ----------
+
+async function readStdin() {
+  if (process.stdin.isTTY) return {};
+  let data = "";
+  for await (const chunk of process.stdin) data += chunk;
+  try { return JSON.parse(data || "{}"); } catch { return {}; }
+}
+
+async function hook(event) {
+  const input = await readStdin();
+  const ws = workspace({ required: false });
+  if (!ws) return;
+  const inside = (p) => p && path.resolve(p).startsWith(path.resolve(ws) + path.sep);
+
+  if (event === "session-start") {
+    const cwd = input.cwd || process.cwd();
+    if (!inside(cwd) && path.resolve(cwd) !== path.resolve(ws)) return;
+    const taste = fs.existsSync(path.join(ws, "TASTE.md")) ? fs.readFileSync(path.join(ws, "TASTE.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "").trim() : "";
+    const brand = fs.existsSync(path.join(ws, "brand", "BRAND.md")) ? fs.readFileSync(path.join(ws, "brand", "BRAND.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "").split("\n").filter(Boolean).slice(0, 8).join("\n") : "";
+    out(`This folder is a proto workspace (${ws}). Use the proto skill for prototype work here.`);
+    if (brand) out(`\nBrand (brand/BRAND.md, first lines):\n${brand}`);
+    if (taste) out(`\nTaste rules (TASTE.md), follow all of them:\n${taste.split("\n").slice(0, 60).join("\n")}`);
+    return;
+  }
+
+  if (event === "post-edit") {
+    const file = input.tool_input && (input.tool_input.file_path || input.tool_input.path);
+    if (!inside(file)) return;
+    const rel = path.relative(path.join(ws, "prototypes"), path.resolve(file));
+    if (rel.startsWith("..") || !/\.(html?|css)$/.test(file)) return;
+    const slug = rel.split(path.sep)[0];
+    const checks = await import(pathToFileURL(path.join(SKILL_DIR, "scripts", "checks.mjs")).href);
+    const found = checks.fileChecks(ws, slug).filter((f) => f.rule !== "brief" || !fs.existsSync(path.join(ws, "prototypes", slug, "BRIEF.md")));
+    if (!found.length) return;
+    process.stderr.write(`proto check (${slug}) after your edit:\n` + found.slice(0, 12).map((f) => `- [${f.rule}] ${f.msg}`).join("\n") + "\nFix these before continuing.\n");
+    process.exit(2);
+  }
+
+  if (event === "stop") {
+    if (input.stop_hook_active) return;
+    const recent = Date.now() - 3 * 3600 * 1000;
+    const unsaved = listPrototypes(ws).filter((p) => p.unsaved && new Date(p.modified).getTime() > recent).map((p) => p.slug);
+    if (!unsaved.length) return;
+    process.stderr.write(`Before finishing: ${unsaved.join(", ")} ${unsaved.length === 1 ? "has" : "have"} unsaved changes. For each: run proto check <slug> until it passes, then proto save <slug> "<what changed>". If the user asked you not to save, say so and stop.\n`);
+    process.exit(2);
+  }
+}
+
 // ---------- commands ----------
 
 const HELP = `proto ${VERSION}: HTML prototypes with versions, a local studio and zip export.
@@ -404,14 +498,18 @@ Usage: node proto.mjs <command>
   init [folder]              Create the workspace (default ~/Prototypes)
   new <slug> [title]         Start a prototype in prototypes/<slug>/
   list                       All prototypes with their latest version
+  check <slug>               Check the prototype; exits 1 if anything fails
+  shots <slug> [vN]          Screenshot every option at desktop and phone size
   save <slug> "<label>"      Save a version (slug "brand" saves the brand)
   versions <slug>            List a prototype's saved versions
   restore <slug> <vN>        Bring back an old version as a new version
+  tune <slug>                Print the values set in the studio's Tune panel
   zip <slug> [vN]            Export a version as a zip (works offline)
-  open [slug]                Start the studio if needed and open it in the browser
-  url [slug]                 Like open, but only print the URL
+  open [slug] [--brand]      Start the studio if needed and open it in the browser
+  url [slug]                 Like open, but only print the link
   serve                      Run the studio server in the foreground
   stop                       Stop the studio server
+  hook <event>               Claude Code hooks: session-start, post-edit, stop
   version                    Print proto's version`;
 
 async function main() {
@@ -488,6 +586,46 @@ async function main() {
       return;
     }
 
+    case "check": {
+      const ws = workspace();
+      const slug = args[0];
+      if (!slug || !fs.existsSync(path.join(ws, "prototypes", slug))) fail(`no prototype called "${slug || ""}".`);
+      const checks = await import(pathToFileURL(path.join(SKILL_DIR, "scripts", "checks.mjs")).href);
+      const found = checks.fileChecks(ws, slug);
+      const s = await ensureServer(ws);
+      const b = await checks.browserChecks(ws, slug, s.url);
+      found.push(...b.found);
+      if (b.skipped) out(`(Browser checks skipped: ${b.skipped}.)`);
+      if (!found.length) { out(`proto check ${slug}: all passed.`); return; }
+      out(`proto check ${slug}: ${found.length} to fix`);
+      const byRule = {};
+      for (const f of found) (byRule[f.rule] ||= []).push(f.msg);
+      for (const [rule, msgs] of Object.entries(byRule)) { out(`\n[${rule}]`); for (const m of msgs.slice(0, 15)) out("  - " + m); if (msgs.length > 15) out(`  …and ${msgs.length - 15} more`); }
+      out(`\nFix these, or add <!-- proto-check-ignore: <rule> because <reason> --> to index.html and tell the user.`);
+      process.exit(1);
+    }
+
+    case "shots": {
+      const ws = workspace();
+      const [slug, vArg] = args;
+      if (!slug || !fs.existsSync(path.join(ws, "prototypes", slug))) fail(`no prototype called "${slug || ""}".`);
+      const checks = await import(pathToFileURL(path.join(SKILL_DIR, "scripts", "checks.mjs")).href);
+      const s = await ensureServer(ws);
+      const r = await checks.shots(ws, slug, s.url, { themes: brandThemes(ws), version: vArg ? "v" + String(vArg).replace(/^v/, "") : null });
+      if (r.error) fail("can't take screenshots: " + r.error);
+      for (const f of r.files) out(f);
+      return;
+    }
+
+    case "tune": {
+      const ws = workspace();
+      const f = path.join(ws, "prototypes", args[0] || "", "tune.json");
+      if (!args[0] || !fs.existsSync(f)) { out("No Tune values saved yet."); return; }
+      out(fs.readFileSync(f, "utf8").trim());
+      return;
+    }
+
+    case "hook": { await hook(args[0]); return; }
     case "zip": {
       const ws = workspace();
       const [slug, vArg] = args;
@@ -513,9 +651,10 @@ async function main() {
     case "open": case "url": {
       const ws = workspace();
       const s = await ensureServer(ws);
-      const slug = args[0];
+      const brandTab = args.includes("--brand");
+      const slug = args.find((a) => !a.startsWith("--"));
       if (slug && !fs.existsSync(path.join(ws, "prototypes", slug))) fail(`no prototype called "${slug}".`);
-      const url = s.url + (slug ? `/p/${slug}/` : "/");
+      const url = s.url + (brandTab ? "/styles" : slug ? `/p/${slug}` : "/");
       if (cmd === "open") openInBrowser(url);
       out(url);
       return;

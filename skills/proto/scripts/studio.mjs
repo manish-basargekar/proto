@@ -96,13 +96,13 @@ ${reloadOnChange ? `<script>(()=>{if(!window.EventSource)return;let t;const es=n
 export function galleryPage({ ws, prototypes, version }) {
   const cards = prototypes.map((p) => {
     const latest = p.versions[0];
-    const versions = p.versions.map((v) => `<li><span class="v">${esc(v.version)}</span><span class="lab" title="${esc(v.label)}">${esc(v.label)}</span><a href="/p/${esc(p.slug)}@v${v.n}/">View</a><a href="/__proto/zip/${esc(p.slug)}?v=${esc(v.version)}" download>Zip</a></li>`).join("");
+    const versions = p.versions.map((v) => `<li><span class="v">${esc(v.version)}</span><span class="lab" title="${esc(v.label)}">${esc(v.label)}</span><a href="/p/${esc(p.slug)}/v${v.n}">View</a><a href="/__proto/zip/${esc(p.slug)}?v=${esc(v.version)}" download>Zip</a></li>`).join("");
     return `<article class="card">
-<a class="thumb" href="/p/${esc(p.slug)}/" tabindex="-1" aria-hidden="true"><iframe src="/p/${esc(p.slug)}/?proto-thumb" loading="lazy" title="" tabindex="-1"></iframe></a>
+<a class="thumb" href="/p/${esc(p.slug)}" tabindex="-1" aria-hidden="true"><iframe src="/f/${esc(p.slug)}/?proto-thumb" loading="lazy" title="" tabindex="-1"></iframe></a>
 <div class="body">
-<a class="title" href="/p/${esc(p.slug)}/">${esc(p.title)}</a>
+<a class="title" href="/p/${esc(p.slug)}">${esc(p.title)}</a>
 <div class="meta">${latest ? `<span class="v">${esc(latest.version)}</span><span>saved ${esc(ago(latest.date))}</span>` : `<span>Not saved yet</span>`}${p.unsaved && latest ? `<span class="badge">Unsaved changes</span>` : ""}</div>
-<div class="actions"><a class="btn primary" href="/p/${esc(p.slug)}/">Open</a><a class="btn" href="/__proto/zip/${esc(p.slug)}" download aria-disabled="${latest ? "false" : "true"}">Download zip</a></div>
+<div class="actions"><a class="btn primary" href="/p/${esc(p.slug)}">Open</a><a class="btn" href="/__proto/zip/${esc(p.slug)}" download aria-disabled="${latest ? "false" : "true"}">Download zip</a></div>
 ${p.versions.length ? `<details><summary>${p.versions.length} version${p.versions.length === 1 ? "" : "s"}</summary><ul class="versions">${versions}</ul></details>` : ""}
 </div></article>`;
   }).join("");

@@ -25,17 +25,23 @@ The repo is private, so installers need GitHub access and a signed-in git (`gh a
 ```
 skills/proto/
   SKILL.md              what the AI reads: when to step in, the workflow, the rules
-  references/           brief (questions), brand (extraction), craft (quality bar, variants, Tweakpane)
-  scripts/proto.mjs     the CLI: workspace, versions (git tags), zip, local studio server
-  scripts/studio.mjs    studio pages: gallery and Brand tab
-  runtime/runtime.js    chrome injected into prototypes: variant picker, replay, gallery link, live reload
-  templates/            new workspace (brand tokens, base styles, BRAND.md) and new prototype
-  proto.json            proto's version
+  references/           brief, explore (options), craft, motion, access, stress, tune, brand,
+                        verify, libraries, vocab-ui, vocab-motion (style contract: docs/WRITING.md)
+  scripts/proto.mjs     the CLI: workspace, versions (git tags), zip, studio server, hooks
+  scripts/shell.mjs     studio view: versions, Tune (DialKit), option tabs, size, export
+  scripts/studio.mjs    gallery and Brand tab
+  scripts/checks.mjs    proto check and proto shots
+  scripts/browser.mjs   headless Chrome/Edge/Brave over the DevTools protocol (Node 22+)
+  runtime/runtime.js    runs inside every prototype: window.proto (options, replay, speed, data, theme, tune)
+  vendor/dialkit/       DialKit 2.2.1 browser build (MIT)
+  templates/            new workspace (brand tokens, base styles, BRAND.md, TASTE.md) and new prototype
+hooks/hooks.json        Claude Code plugin hooks: session start, after edits, before stopping
 .claude-plugin/         Claude Code plugin + marketplace manifests
 site/index.html         homepage
+docs/                   opinions.md (the agreed opinions), WRITING.md (how instructions are written)
 ```
 
-No dependencies: Node 18+ and git.
+No dependencies: Node 18+ and git. Browser checks and screenshots need Node 22+ and Chrome, Edge, Brave or Chromium.
 
 ## Develop
 

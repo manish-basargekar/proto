@@ -2,7 +2,7 @@
 
 <!-- proto: this is the neutral default. Point your AI at a website, repo or guidelines file ("use the brand from …") and it rewrites this file and tokens.css. -->
 
-No brand set yet, so prototypes use proto's neutral default: a system sans, a calm off-white ground, one blue accent, and a dark mode.
+No brand set yet, so prototypes use proto's neutral default: a system sans, a calm off-white ground and one blue accent.
 
 ## Voice
 

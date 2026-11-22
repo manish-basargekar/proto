@@ -6,10 +6,11 @@ Named **proto** (2026-11-22). Repo: `manish-basargekar/proto` (private). Homepag
 
 A prototyping tool for designers who build prototypes by chatting with Claude (Claude desktop / Claude Code) or Codex (Codex desktop). Goal: the best prototyping tool available. First users: Manish's internal design team at Alt Carbon; later possibly a product or open source.
 
-Status (2026-11-22): **v0.1 built**: the skill, CLI, studio and homepage (structure and dev loop in `README.md`). Sharing is zip only, everything local; Cloudflare, the canvas, a slow-mo/size/state toolbar and an "update proto" flow are later. Not built yet: a real install test from GitHub on a designer's machine.
+Status (2026-11-22): **v0.2**: opinionated rules (docs/opinions.md), the studio (versions left, Tune right via DialKit, option tabs bottom, export top right, addresses like `pricing v3 B`), `proto check` / `proto shots` with headless Chrome, Claude Code hooks. Next: Sketch tab (pen via perfect-freehand) and Annotate mode, both saving to files in the prototype folder; not Agentation (PolyForm Shield licence, React-only). Open questions for Manish: the Full / One / Empty control in stress.md.
 
 ## Building it
 
+- Every instruction file follows `docs/WRITING.md`; Manish reviews every word, so no filler.
 - Install route: `npx skills add manish-basargekar/proto -g -y` (vercel-labs `skills` CLI; installs into Claude Code `~/.claude/skills` and Codex `~/.agents/skills`). Also a Claude Code plugin + marketplace in `.claude-plugin/` (no `version`, so every push is an update; `claude plugin validate .` must pass).
 - Everything the AI runs goes through `skills/proto/scripts/proto.mjs` (no deps, Node 18+ and git). Shared behaviour lives in the skill (runtime, studio, templates), never copied into workspaces, so updates reach everyone. Only `templates/` is copied, at `init` / `new`.
 - Test with `PROTO_HOME=<scratch dir>` so the real `~/.proto` and `~/Prototypes` are never touched. The Playwright MCP only advances animations while driven: call `document.getAnimations().forEach(a=>a.finish())` before screenshots.

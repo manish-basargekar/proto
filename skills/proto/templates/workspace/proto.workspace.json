@@ -1,4 +1,5 @@
 {
   "proto": 1,
-  "created": "{{CREATED}}"
+  "created": "{{CREATED}}",
+  "range": "Spread"
 }
