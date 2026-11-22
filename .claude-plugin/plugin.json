@@ -1,0 +1,8 @@
+{
+  "name": "proto",
+  "description": "HTML prototypes that look good from the first try: asks until the brief is clear, follows your brand, saves every version, gallery, zip export.",
+  "author": { "name": "Manish Basargekar" },
+  "homepage": "https://proto.mnsh.me",
+  "repository": "https://github.com/manish-basargekar/proto",
+  "keywords": ["prototype", "design", "html", "variants", "versions"]
+}

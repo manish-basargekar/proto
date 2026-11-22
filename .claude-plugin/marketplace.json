@@ -1,0 +1,16 @@
+{
+  "name": "proto",
+  "owner": {
+    "name": "Manish Basargekar"
+  },
+  "metadata": {
+    "description": "proto: HTML prototyping for Claude and Codex. Versions, gallery, brand, zip export."
+  },
+  "plugins": [
+    {
+      "name": "proto",
+      "source": "./",
+      "description": "HTML prototypes that look good from the first try, with versions, a gallery, your brand and zip export."
+    }
+  ]
+}
