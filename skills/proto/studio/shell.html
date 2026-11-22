@@ -18,63 +18,92 @@
   <script>window.__protoStudio = {{STATE}};</script>
 </head>
 <body>
-<div class="app">
-<header>
-  <a class="home" href="/" title="All prototypes"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="8" height="8" rx="2" fill="currentColor"/></svg><span>proto</span></a>
-  <span class="crumb">/</span>
-  <span class="title">{{TITLE}}</span>
-  <span class="addr" id="addr" title="This view's address. Say it to your AI to point at exactly this."></span>
-  <span class="spacer"></span>
-  <button class="hbtn" id="t-versions" aria-pressed="true" title="Versions (V)">Versions</button>
-  <div class="seg" role="group" aria-label="Size">
-    <button data-size="wide" aria-pressed="true">Wide</button><button data-size="tablet" aria-pressed="false">Tablet</button><button data-size="phone" aria-pressed="false">Phone</button>
-  </div>
-  <select id="theme" aria-label="Theme" hidden></select>
-  <button class="hbtn" id="t-tune" aria-pressed="false" title="Tune (T)" hidden>Tune</button>
-  <button class="hbtn" id="t-sketch" title="Sketch on a blank canvas (K)">Sketch</button>
-  <button class="hbtn" id="t-markup" title="Draw on a screenshot of this view (M)">Mark up</button>
-  <div class="export">
-    <button id="export" aria-haspopup="menu" aria-expanded="false">Export <span aria-hidden="true">▾</span></button>
-    <div class="menu" id="menu" role="menu" hidden>
-      <a id="m-zip" role="menuitem" download><span>Download zip</span><small id="m-zip-sub"></small></a>
-      <button id="m-addr" role="menuitem"><span>Copy address</span><small>For your AI: “take <span id="m-addr-sub"></span>”</small></button>
-      <button id="m-link" role="menuitem"><span>Copy link</span><small>Opens on this computer</small></button>
-      <hr>
-      <a id="m-raw" role="menuitem" target="_blank" rel="noreferrer"><span>Open without the studio</span><small>Just the prototype, in a new tab</small></a>
-    </div>
-  </div>
-</header>
-<div class="body">
-  <aside class="versions" id="versions" aria-label="Versions and sketches">
-    <h2>Versions</h2><ul class="vlist" id="vlist"></ul>
-    <h2 class="later" id="sketches-head" hidden>Sketches</h2><ul class="vlist" id="slist"></ul>
-  </aside>
+  <!-- The prototype fills the window. Everything else floats on top and hides with H. -->
   <main class="stage" id="stage">
-    <div class="frame-wrap" id="wrap"><iframe id="frame" title="{{TITLE}}"></iframe></div>
+    <div class="wrap" id="wrap"><iframe id="frame" title="{{TITLE}}"></iframe></div>
+  </main>
+
+  <div class="chrome" id="chrome">
+    <!-- Top left: where you are. Opens versions and sketches. -->
+    <div class="float tl">
+      <a class="mark" href="/" title="All prototypes"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="8" height="8" rx="2" fill="currentColor"/></svg><span class="sr">All prototypes</span></a>
+      <button class="where" id="where" aria-haspopup="dialog" aria-expanded="false" title="Versions and sketches (V)">
+        <span class="where-title">{{TITLE}}</span><span class="where-v" id="where-v">Latest</span><span class="where-o" id="where-o"></span><span class="caret" aria-hidden="true"></span>
+      </button>
+      <div class="pop pop-versions" id="versions" role="dialog" aria-label="Versions and sketches" hidden>
+        <div class="pop-head"><span>Versions</span><button class="link" id="copy-address" title="Copy the address of this view">Copy address</button></div>
+        <ul class="vlist" id="vlist"></ul>
+        <div class="pop-head" id="sketches-head" hidden><span>Sketches</span></div>
+        <ul class="vlist" id="slist"></ul>
+      </div>
+    </div>
+
+    <!-- Top right: four jobs. -->
+    <div class="float tr">
+      <div class="menu-wrap">
+        <button class="fbtn" id="b-view" aria-haspopup="menu" aria-expanded="false">View<span class="caret" aria-hidden="true"></span></button>
+        <div class="pop pop-menu" id="m-view" hidden>
+          <div class="field"><span>Size</span>
+            <div class="seg" role="group" aria-label="Size"><button data-size="wide">Wide</button><button data-size="tablet">Tablet</button><button data-size="phone">Phone</button></div></div>
+          <div class="field" id="f-theme" hidden><span>Theme</span><div class="seg" role="group" aria-label="Theme" id="themes"></div></div>
+          <div class="field" id="f-data" hidden><span>Data</span>
+            <div class="seg" role="group" aria-label="Data"><button data-set="demo">Demo</button><button data-set="worst">Worst case</button></div></div>
+          <div class="field"><span>Motion speed</span>
+            <div class="seg" role="group" aria-label="Motion speed"><button data-speed="1">1×</button><button data-speed="0.25">¼×</button><button data-speed="0.1">0.1×</button></div></div>
+          <div class="keys">H hides everything · 1–9 options · R replay</div>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button class="fbtn" id="b-draw" aria-haspopup="menu" aria-expanded="false">Draw<span class="caret" aria-hidden="true"></span></button>
+        <div class="pop pop-menu" id="m-draw" hidden>
+          <button class="item" id="d-markup"><span>Mark up this view <kbd>M</kbd></span><small>Draw on a screenshot of what you see</small></button>
+          <button class="item" id="d-sketch"><span>New sketch <kbd>K</kbd></span><small>A blank canvas for a layout idea</small></button>
+        </div>
+      </div>
+      <button class="fbtn" id="b-tune" aria-pressed="false" title="Tune (T)" hidden>Tune</button>
+      <div class="menu-wrap">
+        <button class="fbtn dark" id="b-share" aria-haspopup="menu" aria-expanded="false">Share<span class="caret" aria-hidden="true"></span></button>
+        <div class="pop pop-menu" id="m-share" hidden>
+          <a class="item" id="s-zip" download><span>Download zip</span><small id="s-zip-sub"></small></a>
+          <button class="item" id="s-address"><span>Copy address</span><small>For your AI: “take <span id="s-address-sub"></span>”</small></button>
+          <button class="item" id="s-link"><span>Copy link</span><small>Opens on this computer</small></button>
+          <a class="item" id="s-raw" target="_blank" rel="noreferrer"><span>Open on its own</span><small>Just the prototype, in a new tab</small></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Tune, only when opened. -->
+    <aside class="float tune" id="tune" aria-label="Tune" hidden>
+      <div class="tune-head"><span>Tune</span><button class="x" id="tune-close" aria-label="Close Tune">×</button></div>
+      <div class="tune-body" id="tune-body"></div>
+    </aside>
+
+    <!-- Bottom: the options. -->
     <div class="dock" id="dock" hidden>
       <div class="note" id="note" hidden></div>
       <nav class="tabs" id="tabs" aria-label="Options"></nav>
     </div>
-    <section class="sketch" id="sketch" hidden aria-label="Sketch">
-      <div class="sketch-bar">
-        <input id="sketch-name" aria-label="Sketch name" spellcheck="false">
-        <span class="sketch-hint" id="sketch-hint"></span>
-        <span class="spacer"></span>
-        <button class="hbtn" id="sketch-shot" title="Add a screenshot of the current view">Add screenshot</button>
-        <button class="hbtn" id="sketch-copy" title="Copy as an image, to paste into any chat">Copy image</button>
-        <button class="hbtn primary" id="sketch-save">Save</button>
-        <button class="hbtn" id="sketch-close" title="Close (Esc saves first)">Close</button>
-      </div>
-      <div class="sketch-canvas" id="sketch-canvas"><p class="sketch-loading">Loading Excalidraw…</p></div>
-    </section>
-  </main>
-  <aside class="tune" id="tune" aria-label="Tune" hidden><div class="tune-head"><h2 style="padding:0">Tune</h2></div><div class="tune-body" id="tune-body"></div></aside>
-</div>
-</div>
-<div class="toast" id="toast" role="status" hidden></div>
+  </div>
 
-<script src="/__proto/vendor/dialkit.js"></script>
-<script src="/__proto/studio/shell.js"></script>
-<script type="module" src="/__proto/studio/sketch.js"></script>
+  <button class="show-chrome" id="show-chrome" hidden title="Show controls (H)">Show controls</button>
+
+  <section class="sketch" id="sketch" hidden aria-label="Sketch">
+    <div class="sketch-bar">
+      <input id="sketch-name" aria-label="Sketch name" spellcheck="false">
+      <span class="sketch-hint" id="sketch-hint"></span>
+      <span class="spacer"></span>
+      <button class="fbtn" id="sketch-shot" title="Add a screenshot of the current view">Add screenshot</button>
+      <button class="fbtn" id="sketch-copy" title="Copy as an image, to paste into any chat">Copy image</button>
+      <button class="fbtn dark" id="sketch-save">Save</button>
+      <button class="fbtn" id="sketch-close" title="Close (Esc saves first)">Close</button>
+    </div>
+    <div class="sketch-canvas" id="sketch-canvas"><p class="sketch-loading">Loading Excalidraw…</p></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="/__proto/vendor/dialkit.js"></script>
+  <script src="/__proto/studio/shell.js"></script>
+  <script type="module" src="/__proto/studio/sketch.js"></script>
 </body>
 </html>

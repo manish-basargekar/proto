@@ -88,7 +88,7 @@ function allTags(ws) {
 function dirtyPaths(ws) {
   // -z: NUL-separated, paths unquoted; raw: keep the leading status column.
   const raw = git(ws, ["status", "--porcelain", "-z", "-uall", "--", "prototypes", "brand"], { allowFail: true, raw: true });
-  return raw.split("\0").filter((l) => l.length > 3).map((l) => l.slice(3)).filter((f) => !f.endsWith("/tune.json"));
+  return raw.split("\0").filter((l) => l.length > 3).map((l) => l.slice(3)).filter((f) => !f.endsWith("/tune.json") && !f.includes("/sketches/"));
 }
 
 function protoDirFor(ws, slug) {
