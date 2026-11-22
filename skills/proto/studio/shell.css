@@ -17,7 +17,7 @@
   --s-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
   --s-bg:#000000; --s-dot:rgba(255,255,255,.07); --s-glow:rgba(255,255,255,.035);
   --s-panel:#0a0a0a; --s-pop:#0a0a0a; --s-border:#262626; --s-border-strong:#333333;
-  --s-text:#ededed; --s-muted:#a1a1a1; --s-faint:#737373;
+  --s-text:#ededed; --s-muted:#a1a1a1; --s-faint:#8a8a8a;
   --s-hover:#1a1a1a; --s-active:#232323;
   --s-solid:#ededed; --s-solid-text:#0a0a0a; --s-pick:#7c9bff; --s-warn:#e5b453; --s-focus:#ededed;
   --s-shadow:0 8px 30px rgba(0,0,0,.55); --s-shadow-pop:0 12px 36px rgba(0,0,0,.6);
@@ -27,7 +27,7 @@
 :root[data-ui="light"]{
   --s-bg:#fafafa; --s-dot:rgba(0,0,0,.07); --s-glow:rgba(0,0,0,.03);
   --s-panel:#ffffff; --s-pop:#ffffff; --s-border:#eaeaea; --s-border-strong:#dcdcdc;
-  --s-text:#171717; --s-muted:#666666; --s-faint:#8f8f8f;
+  --s-text:#171717; --s-muted:#666666; --s-faint:#737373;
   --s-hover:#f2f2f2; --s-active:#ebebeb;
   --s-solid:#171717; --s-solid-text:#ffffff; --s-pick:#2f5bea; --s-warn:#8a5a00; --s-focus:#171717;
   --s-shadow:0 8px 30px rgba(0,0,0,.08); --s-shadow-pop:0 12px 36px rgba(0,0,0,.10);
