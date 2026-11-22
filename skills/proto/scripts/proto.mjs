@@ -42,6 +42,10 @@ function git(ws, args, opts = {}) {
   return opts.raw ? (r.stdout || "") : (r.stdout || "").trim();
 }
 
+// Flags: unfinished features, off until turned on for this computer (proto.mjs flag <name> on).
+const FLAGS = { share: "Share link: publish a saved version to Cloudflare Pages" };
+const flagOn = (name) => !!(readJSON(CONFIG_FILE, {}).flags || {})[name];
+
 function slugOk(slug) { return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug || "") && slug !== "brand"; }
 
 function workspace({ required = true } = {}) {
@@ -503,6 +507,7 @@ async function startServer(ws, port) {
       if (m) return send(200, JSON.stringify(exists(m[1]) ? listSketches(ws, m[1]) : []), TYPES[".json"]);
       m = p.match(/^\/__proto\/api\/share\/([a-z0-9-]+)$/);
       if (m && req.method === "POST") {
+        if (!flagOn("share")) return send(409, JSON.stringify({ error: "Share links are off." }), TYPES[".json"]);
         try { return send(200, JSON.stringify(await shareVersion(ws, m[1], url.searchParams.get("v") || undefined)), TYPES[".json"]); }
         catch (e) { return send(e instanceof UserError ? 409 : 500, JSON.stringify({ error: e.message }), TYPES[".json"]); }
       }
@@ -526,7 +531,7 @@ async function startServer(ws, port) {
         const [, slug, version, option] = m;
         if (!exists(slug)) return send(404, page("not-found.html"));
         const meta = readJSON(path.join(ws, "prototypes", slug, "proto.json"), {});
-        const state = { slug, version: version ? version.toLowerCase() : null, option: option ? option.toUpperCase() : null };
+        const state = { slug, version: version ? version.toLowerCase() : null, option: option ? option.toUpperCase() : null, flags: { share: flagOn("share") } };
         return send(200, page("shell.html").split("{{TITLE}}").join(escapeHtml(meta.title || titleFromSlug(slug))).split("{{STATE}}").join(JSON.stringify(state).replace(/</g, "\\u003c")));
       }
 
@@ -684,7 +689,8 @@ Usage: node proto.mjs <command>
   tune <slug>                Print the values set in the studio's Tune panel
   sketches <slug>            List sketches and mark-ups: image path and the text in them
   zip <slug> [vN]            Export a version as a zip (works offline)
-  share <slug> [vN]          Publish a version to a link anyone can open (Cloudflare Pages, your own login)
+  share <slug> [vN]          Publish a version to a link anyone can open (Cloudflare Pages, your own login; flag: share)
+  flag [name on|off]         List flags, or turn an unfinished feature on or off on this computer
   open [slug] [--brand]      Start the studio if needed and open it in the browser
   url [slug]                 Like open, but only print the link
   serve                      Run the studio server in the foreground
@@ -834,10 +840,22 @@ async function main() {
       return;
     }
 
+    case "flag": case "flags": {
+      const [name, value] = args;
+      const cfg = readJSON(CONFIG_FILE, {});
+      if (!name) { for (const [k, d] of Object.entries(FLAGS)) out(`${(cfg.flags || {})[k] ? "on " : "off"}  ${k}  ${d}`); return; }
+      if (!FLAGS[name]) fail(`no flag called ${name}. Flags: ${Object.keys(FLAGS).join(", ")}`);
+      if (!["on", "off"].includes(value)) fail(`proto.mjs flag ${name} on|off`);
+      writeJSON(CONFIG_FILE, { ...cfg, flags: { ...(cfg.flags || {}), [name]: value === "on" } });
+      out(`${name} is ${value}. Reload the studio to see it.`);
+      return;
+    }
+
     case "share": {
       const ws = workspace();
       const [slug, vArg] = args;
       if (!slug) fail("which prototype? proto.mjs share <slug> [vN]");
+      if (!flagOn("share")) fail("share links are off. Turn them on with: proto.mjs flag share on");
       const r = await shareVersion(ws, slug, vArg);
       out(r.url);
       return;

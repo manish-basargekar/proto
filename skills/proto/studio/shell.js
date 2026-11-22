@@ -127,7 +127,7 @@ for (const b of document.querySelectorAll("[data-set]")) b.addEventListener("cli
 function setTheme(t) { S.theme = t; LS("theme", t); const p = proto(); if (p) p.theme(t); press("[data-theme]", (b) => b.dataset.theme === t); }
 
 // ---------- Tune: DialKit's own floating panel, top right under Share ----------
-const SHARE_LINK = false; // Share link (Cloudflare Pages, proto share) works; hidden until we turn it on.
+const SHARE_LINK = !!(S.flags && S.flags.share); // proto.mjs flag share on
 let dialRoot = null, shareKit = null; const dials = new Map(); let tuneTimer = null;
 function share(action) {
   const v = S.version || (info.versions[0] || {}).version;
