@@ -28,13 +28,13 @@ skills/proto/
   references/           brief, explore (options), craft, motion, access, stress, tune, brand,
                         verify, libraries, vocab-ui, vocab-motion (style contract: docs/WRITING.md)
   scripts/proto.mjs     the CLI: workspace, versions (git tags), zip, studio server, hooks
-  studio/               the studio's pages as plain files: gallery, Brand tab, the prototype view
+  studio/               the studio's pages as plain files (icons.js: the Lucide icons it uses): gallery, Brand tab, the prototype view
                         (shell.html/css/js), sketch.js (Excalidraw, loaded from esm.sh); edit freely
   scripts/studio.mjs    Markdown and token helpers for the studio's data endpoints
   scripts/checks.mjs    proto check and proto shots
   scripts/browser.mjs   headless Chrome/Edge/Brave over the DevTools protocol (Node 22+)
   runtime/runtime.js    runs inside every prototype: window.proto (options, replay, speed, data, theme, tune)
-  vendor/dialkit/       DialKit 2.2.1 browser build (MIT)
+  vendor/               DialKit 2.2.1 (MIT), Inter and IBM Plex Mono (OFL), Lucide licence (ISC)
   templates/            new workspace (brand tokens, base styles, BRAND.md, TASTE.md) and new prototype
 hooks/hooks.json        Claude Code plugin hooks: session start, after edits, before stopping
 .claude-plugin/         Claude Code plugin + marketplace manifests

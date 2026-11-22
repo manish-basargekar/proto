@@ -26,22 +26,22 @@
 
   <div class="chrome" id="chrome">
     <div class="dock" id="dock" role="toolbar" aria-label="proto">
-      <button class="handle" id="handle" title="Drag to move · double-click to put it back" aria-label="Move the dock"><svg viewBox="0 0 8 14" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="7" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="2" cy="12" r="1.1"/><circle cx="6" cy="12" r="1.1"/></svg></button>
+      <button class="handle" id="handle" title="Drag to move · double-click to put it back" aria-label="Move the dock"><i data-icon="grip-vertical"></i></button>
       <a class="dbtn icon" href="/" title="All prototypes" data-full><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5.5" y="5.5" width="7" height="7" rx="1.5"/></svg><span class="sr">All prototypes</span></a>
       <button class="dbtn where" id="where" popovertarget="versions" title="Versions and sketches (V)">
-        <span class="where-title">{{TITLE}}</span><span class="where-at" id="where-at"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg>
+        <span class="where-title">{{TITLE}}</span><span class="where-at" id="where-at"></span><i data-icon="chevron-down" class="chev"></i>
       </button>
       <div class="modes" role="tablist" aria-label="Mode" data-full>
         <span class="thumb" id="mode-thumb" aria-hidden="true"></span>
-        <button role="tab" id="mode-proto" aria-selected="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l9 5-4 1-1.5 4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Prototype</button>
-        <button role="tab" id="mode-draw" aria-selected="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Draw</button>
+        <button role="tab" id="mode-proto" aria-selected="true"><i data-icon="mouse-pointer-2"></i>Prototype</button>
+        <button role="tab" id="mode-draw" aria-selected="false"><i data-icon="pen-line"></i>Draw</button>
       </div>
       <!-- Prototype tools -->
       <div class="group" data-for="proto" data-full>
         <span class="vr" data-opts></span>
         <div class="tabs" id="tabs" data-opts></div>
         <span class="vr"></span>
-        <button class="dbtn" popovertarget="m-view">View<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg></button>
+        <button class="dbtn" popovertarget="m-view">View<i data-icon="chevron-down" class="chev"></i></button>
       </div>
       <!-- Draw tools -->
       <div class="group" data-for="draw" data-full>
@@ -52,16 +52,16 @@
         <button class="dbtn solid" id="sketch-save" title="Save (⌘S)">Save</button>
       </div>
       <span class="vr" data-full></span>
-      <button class="dbtn icon" popovertarget="m-settings" title="Settings" data-full><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="sr">Settings</span></button>
-      <button class="dbtn icon" id="collapse" title="Collapse the dock" aria-label="Collapse the dock" aria-expanded="true"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 2.5L4 5l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="dbtn icon" popovertarget="m-settings" title="Settings" data-full><i data-icon="settings"></i><span class="sr">Settings</span></button>
+      <button class="dbtn icon" id="collapse" title="Collapse the dock" aria-label="Collapse the dock" aria-expanded="true"><i data-icon="chevron-left"></i></button>
     </div>
     <!-- proto's panel: DialKit (Share, then Tune) inside a bar proto controls. Collapses to one round bar; drag by the grip. -->
     <div class="kit" id="kit" aria-label="proto panel">
       <div class="kit-bar">
-        <button class="handle" id="kit-handle" title="Drag to move · double-click to put it back" aria-label="Move the panel"><svg viewBox="0 0 8 14" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="7" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="2" cy="12" r="1.1"/><circle cx="6" cy="12" r="1.1"/></svg></button>
+        <button class="handle" id="kit-handle" title="Drag to move · double-click to put it back" aria-label="Move the panel"><i data-icon="grip-vertical"></i></button>
         <span class="kit-title">proto</span>
         <span class="kit-sum" id="kit-sum">Share</span>
-        <button class="dbtn icon" id="kit-collapse" title="Collapse (T)" aria-label="Collapse the panel" aria-expanded="true"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 6l2.5-2.5L7.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="dbtn icon" id="kit-collapse" title="Collapse (T)" aria-label="Collapse the panel" aria-expanded="true"><i data-icon="chevron-up"></i></button>
       </div>
       <div class="kit-body" id="kit-body"></div>
     </div>
@@ -106,6 +106,7 @@
   <div class="toast" id="toast" role="status" hidden></div>
 
   <script src="/__proto/vendor/dialkit/dialkit.js"></script>
+  <script src="/__proto/studio/icons.js"></script>
   <script src="/__proto/studio/shell.js"></script>
   <script type="module" src="/__proto/studio/sketch.js"></script>
 </body>

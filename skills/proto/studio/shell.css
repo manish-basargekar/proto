@@ -2,8 +2,8 @@
    The prototype fills the window (or sits in a square frame: View → Desktop,
    Tablet, Phone; F switches). Floating on top: Share and DialKit top right, the
    dock at the bottom.
-   Spacing is a 4px grid: dock 44px tall (5px padding + 1px border around 32px
-   controls); text buttons pad 12px; icon buttons are 32px circles; icon→label 6px;
+   Spacing is a 4px grid: dock 44px tall (6px padding around 32px controls;
+   its edge is a shadow ring, not a border); text buttons pad 12px; icon buttons are 32px circles; icon→label 6px;
    separators 1×16px with 6px each side. Popovers: 12px corners, 32px rows.
    Type: Inter 13/500 for controls, IBM Plex Mono 12 (400; option letters 500) for addresses, versions and keys.
    Variables are --s-* so they never meet the prototype's own tokens. */
@@ -20,8 +20,12 @@
   --s-text:#ededed; --s-muted:#a1a1a1; --s-faint:#8a8a8a;
   --s-hover:#1a1a1a; --s-active:#232323;
   --s-solid:#ededed; --s-solid-text:#0a0a0a; --s-pick:#7c9bff; --s-warn:#e5b453; --s-focus:#ededed;
-  --s-shadow:0 8px 30px rgba(0,0,0,.55); --s-shadow-pop:0 12px 36px rgba(0,0,0,.6);
-  --s-frame-line:#262626; --s-frame-shadow:0 24px 60px rgba(0,0,0,.6);
+  /* Elevation, Geist-style (proto-studio v13 A): the border is a 0 0 0 1px shadow ring; depth layers sit under it.
+     Panels = Geist "Large", popovers = "Menu", the framed prototype = "Modal". Dark values are Geist's light ones scaled for black. */
+  --s-ring:0 0 0 1px rgba(255,255,255,.12);
+  --s-shadow:var(--s-ring),0 2px 2px rgba(0,0,0,.32),0 8px 16px -4px rgba(0,0,0,.32);
+  --s-shadow-pop:var(--s-ring),0 1px 1px rgba(0,0,0,.16),0 4px 8px -4px rgba(0,0,0,.32),0 16px 24px -8px rgba(0,0,0,.48);
+  --s-frame-shadow:var(--s-ring),0 1px 1px rgba(0,0,0,.16),0 8px 16px -4px rgba(0,0,0,.32),0 24px 32px -8px rgba(0,0,0,.48);
   --s-ease:cubic-bezier(.23,1,.32,1);
 }
 :root[data-ui="light"]{
@@ -30,8 +34,10 @@
   --s-text:#171717; --s-muted:#666666; --s-faint:#737373;
   --s-hover:#f2f2f2; --s-active:#ebebeb;
   --s-solid:#171717; --s-solid-text:#ffffff; --s-pick:#2f5bea; --s-warn:#8a5a00; --s-focus:#171717;
-  --s-shadow:0 8px 30px rgba(0,0,0,.08); --s-shadow-pop:0 12px 36px rgba(0,0,0,.10);
-  --s-frame-line:#e5e5e5; --s-frame-shadow:0 24px 60px rgba(0,0,0,.08);
+  --s-ring:0 0 0 1px rgba(0,0,0,.08);
+  --s-shadow:var(--s-ring),0 2px 2px rgba(0,0,0,.04),0 8px 16px -4px rgba(0,0,0,.04);
+  --s-shadow-pop:var(--s-ring),0 1px 1px rgba(0,0,0,.02),0 4px 8px -4px rgba(0,0,0,.04),0 16px 24px -8px rgba(0,0,0,.06);
+  --s-frame-shadow:var(--s-ring),0 1px 1px rgba(0,0,0,.02),0 8px 16px -4px rgba(0,0,0,.04),0 24px 32px -8px rgba(0,0,0,.06);
 }
 
 *,*::before,*::after{box-sizing:border-box}*{margin:0;padding:0}
@@ -44,12 +50,14 @@ button{all:unset;box-sizing:border-box;cursor:pointer}
 svg{flex:none;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 kbd{font:400 12px/1 var(--s-mono);color:var(--s-muted)}
-.chev{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--s-faint)}
+/* Icons: Lucide at a 1.5 stroke, 16px (14px for chevrons and the mode switch) */
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.i.chev{width:14px;height:14px;color:var(--s-faint)}
 
 /* The prototype: full screen, or a square-cornered frame */
 .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 .wrap{width:100%;height:100%}
-.wrap.framed{outline:1px solid var(--s-frame-line);box-shadow:var(--s-frame-shadow);transform:translateY(-12px)}
+.wrap.framed{box-shadow:var(--s-frame-shadow);transform:translateY(-12px)}
 iframe{display:block;width:100%;height:100%;border:0;background:#ffffff}
 
 /* Hiding: H keeps only the dock, Shift+H hides everything */
@@ -59,7 +67,7 @@ body[data-chrome="none"] .chrome{display:none}
 /* Controls */
 .dbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;color:var(--s-text);white-space:nowrap;text-decoration:none;
   transition:background-color .15s ease,color .15s ease}
-.dbtn svg:not(.chev){width:16px;height:16px;fill:currentColor}
+.dbtn svg:not(.i){width:16px;height:16px;fill:currentColor}
 .dbtn.icon{width:32px;padding:0;justify-content:center}
 .dbtn.solid{background:var(--s-solid);color:var(--s-solid-text)}
 .dbtn[aria-expanded="true"]:not(#collapse):not(#kit-collapse){background:var(--s-active)}
@@ -68,12 +76,12 @@ body[data-chrome="none"] .chrome{display:none}
 
 
 /* The dock: a full pill */
-.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:5px;max-width:calc(100vw - 32px);
-  background:var(--s-panel);border:1px solid var(--s-border);border-radius:999px;box-shadow:var(--s-shadow)}
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:6px;max-width:calc(100vw - 32px);
+  background:var(--s-panel);border-radius:999px;box-shadow:var(--s-shadow)}
 .dock.moved{transform:none}
 .dock.dragging{cursor:grabbing;user-select:none}
 .handle{width:20px;height:32px;display:grid;place-items:center;color:var(--s-faint);cursor:grab;border-radius:999px;touch-action:none;margin-left:2px}
-.handle svg{width:8px;height:14px;fill:currentColor}
+.handle .i{width:16px;height:16px}
 @media (hover:hover){.handle:hover{color:var(--s-muted)}}
 .dock.dragging .handle{cursor:grabbing}
 .where{max-width:300px;gap:8px}
@@ -94,7 +102,7 @@ body[data-chrome="none"] .chrome{display:none}
 .dock[data-no-options] [data-opts]{display:none}
 
 /* Popovers */
-.pop{position:fixed;inset:auto;margin:0;min-width:248px;max-width:calc(100vw - 16px);padding:6px;border:1px solid var(--s-border);border-radius:12px;
+.pop{position:fixed;inset:auto;margin:0;min-width:248px;max-width:calc(100vw - 16px);padding:6px;border:0;border-radius:12px;
   background:var(--s-pop);color:var(--s-text);box-shadow:var(--s-shadow-pop);font:500 13px/1 var(--s-font);font-variant-numeric:tabular-nums;
   opacity:1;transform:none;transition:opacity .15s var(--s-ease),transform .15s var(--s-ease),display .15s allow-discrete,overlay .15s allow-discrete}
 .pop:not(:popover-open){opacity:0;transform:scale(.98)}
@@ -123,10 +131,10 @@ body[data-chrome="none"] .chrome{display:none}
 @media (hover:hover){.seg button:not([aria-pressed="true"]):hover{color:var(--s-text)}}
 .keyrow{display:flex;align-items:center;justify-content:space-between;gap:16px;height:28px;padding:0 10px;color:var(--s-muted);font-weight:400}
 
-.show-chrome{position:fixed;right:16px;bottom:16px;z-index:30;height:32px;padding:0 14px;border:1px solid var(--s-border);background:var(--s-panel);color:var(--s-muted);font-size:12px;box-shadow:var(--s-shadow)}
+.show-chrome{position:fixed;right:16px;bottom:16px;z-index:30;height:32px;padding:0 14px;background:var(--s-panel);color:var(--s-muted);font-size:12px;box-shadow:var(--s-shadow)}
 .show-chrome[hidden]{display:none}
 
-.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:60;height:36px;padding:0 16px;display:flex;align-items:center;border-radius:999px;background:var(--s-panel);border:1px solid var(--s-border);box-shadow:var(--s-shadow);
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:60;height:36px;padding:0 16px;display:flex;align-items:center;border-radius:999px;background:var(--s-panel);box-shadow:var(--s-shadow);
   transition:opacity .2s var(--s-ease),transform .2s var(--s-ease)}
 .toast[hidden]{display:flex;opacity:0;transform:translate(-50%,-6px);pointer-events:none}
 
@@ -138,7 +146,7 @@ html[data-ui] .dialkit-panel-inner{border-radius:12px}
 .modes{position:relative;display:flex;gap:2px;padding:2px;margin:0 4px;border-radius:999px;background:var(--s-hover)}
 .modes .thumb{position:absolute;top:2px;left:0;height:28px;border-radius:999px;background:var(--s-solid);transition:transform .2s var(--s-ease),width .2s var(--s-ease)}
 .modes button{position:relative;z-index:1;height:28px;padding:0 12px;gap:6px;border-radius:999px;color:var(--s-muted);display:inline-flex;align-items:center;transition:color .2s var(--s-ease)}
-.modes button svg{width:14px;height:14px}
+.modes button .i{width:14px;height:14px}
 .modes button[aria-selected="true"]{color:var(--s-solid-text)}
 @media (hover:hover){.modes button:not([aria-selected="true"]):hover{color:var(--s-text)}}
 .group{display:flex;align-items:center;gap:2px;min-width:0}
@@ -150,9 +158,9 @@ body:not([data-mode="draw"]) .group[data-for="draw"],body[data-mode="draw"] .gro
 /* proto's panel: DialKit (Share, then Tune) in a bar proto controls.
    Expanded: 12px panel. Collapsed: one round bar, 44px tall like the dock. */
 .kit{position:fixed;top:16px;right:16px;z-index:20;width:300px;max-height:calc(100dvh - 96px);display:flex;flex-direction:column;
-  background:var(--s-panel);border:1px solid var(--s-border);border-radius:12px;box-shadow:var(--s-shadow);overflow:hidden}
+  background:var(--s-panel);border-radius:12px;box-shadow:var(--s-shadow);overflow:hidden}
 .kit.moved{right:auto}
-.kit-bar{display:flex;align-items:center;gap:6px;height:42px;padding:0 5px 0 4px;flex:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.kit-bar{display:flex;align-items:center;gap:6px;height:44px;padding:0 5px 0 4px;flex:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 .kit-bar .handle{cursor:grab}
 @media (hover:hover){.kit-bar:hover #kit-collapse{background:var(--s-hover)}}
 .kit-title{font-weight:600}
