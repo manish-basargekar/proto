@@ -155,7 +155,7 @@ body:not([data-mode="draw"]) .group[data-for="draw"],body[data-mode="draw"] .gro
 .kit-sum{font:400 12px/1 var(--s-mono);color:var(--s-muted);margin-left:auto;display:none}
 .kit #kit-collapse{margin-left:auto;color:var(--s-muted)}
 .kit-body{overflow:auto;border-top:1px solid var(--s-border);padding:0 0 4px}
-.kit[data-collapsed]{width:auto;border-radius:999px}
+.kit[data-collapsed]{border-radius:999px}
 .kit[data-collapsed] .kit-body{display:none}
 .kit[data-collapsed] .kit-sum{display:block}
 .kit[data-collapsed] #kit-collapse{margin-left:0}

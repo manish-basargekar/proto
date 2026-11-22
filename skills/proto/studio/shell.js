@@ -303,6 +303,8 @@ $("mode-draw").addEventListener("click", () => (S.mode === "draw" ? null : S.ope
 // ---------- frame ----------
 function onFrameReady() {
   const p = proto(); if (!p) return;
+  // Clicks inside the prototype happen in its own frame; close the studio's popovers on those too.
+  try { if (!frame.contentWindow.__protoDismiss) { frame.contentWindow.__protoDismiss = true; frame.contentWindow.addEventListener("pointerdown", closePops, true); } } catch {}
   if (S.option && p.option && p.option.toLowerCase() !== S.option.toLowerCase()) p.select(S.option);
   S.option = p.option || null;
   p.speed(speed); p.setData(dataSet);
