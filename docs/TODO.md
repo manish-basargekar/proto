@@ -2,7 +2,7 @@
 
 Added 2026-11-22. Newest decisions live in CLAUDE.md; this is what's next.
 
-- [ ] **Share links on by default.** Cloudflare Pages share is built behind `proto flag share on`. Finish the setup a designer goes through (wrangler login, first deploy, what fails and how proto says so), then turn it on, mention it in SKILL.md and the homepage.
+- [ ] **Share links on by default.** Built behind `proto flag share on`; publishing is swappable and `proto sharing` sets a team account (setup B). Next: the Alt Carbon Cloudflare account (Manish) and a first real deploy; a team list of every share in the gallery; the designer's setup prompt; then turn it on and mention it in SKILL.md and the homepage.
 - [ ] **Homepage, a bit fancier.** `site/index.html` (Shiori-style, not deployed). Redraw the studio picture for the new layout (nav top left, options in the bottom bar, View in proto's panel); add some motion or a live demo.
 - [ ] **Components and a component library.** Premade pieces as a shell (nav, sidebar, card, table, form, modal…) plus a library of good open-source components to start from or choose between, e.g. RareUI, Base UI. Check each licence first. Base UI is React-only and prototypes are plain HTML, so it needs a vanilla equivalent or a React route.
 - [ ] **Review the taste rules and UI choices.** `TASTE.md`, `references/craft.md`, `interface.md`, `docs/opinions.md`: what to keep, change or drop after the studio rounds.

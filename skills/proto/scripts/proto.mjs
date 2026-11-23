@@ -286,8 +286,11 @@ function buildZip(ws, slug, versionArg) {
   return { zip: makeZip(entries), filename: `${root}.zip`, version: v };
 }
 
-// ---------- share (Cloudflare Pages, on the designer's own Cloudflare login) ----------
-// One Pages project per designer; each shared version is a branch deploy with its own URL.
+// ---------- share: publish a saved version to a link ----------
+// The share button and `proto share` don't know where a link is hosted: a publisher does. Each publisher has
+// status() (ready? signed in as whom? where to?) and publish() (put this folder online, return its link).
+// Today: Cloudflare Pages on the designer's own Cloudflare login, into their own account or a team account
+// they're a member of (`proto sharing account <id>`). A hosted publisher can join PUBLISHERS later.
 // Links are public: anyone with the URL can open them. A version shared twice keeps its first link.
 
 function runCmd(cmd, args, opts = {}) {
@@ -306,13 +309,78 @@ function wranglerCmd() {
   return [fs.existsSync(npx) ? npx : "npx", ["-y", "wrangler@4"]];
 }
 
-function shareProblem(out) {
-  if (/wrangler login|not authenticated|not logged in|CLOUDFLARE_API_TOKEN|Authentication error/i.test(out))
-    return "Sign in to Cloudflare once: run `npx wrangler login` in Terminal, then share again.";
-  if (/more than one account/i.test(out))
-    return `Your Cloudflare login has more than one account. Add "account": "<account id>" under "share" in ${CONFIG_FILE}.`;
-  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|fetch failed/i.test(out)) return "Couldn't reach Cloudflare. Check the internet connection and try again.";
-  return "Cloudflare didn't accept the deploy:\n" + out.trim().split("\n").slice(-6).join("\n");
+// Who is sharing: a short handle for project names and the shares record (git name, else the computer's user).
+function sharerHandle() {
+  const r = spawnSync("git", ["config", "user.name"], { encoding: "utf8" });
+  const name = (r.status === 0 && r.stdout.trim()) || os.userInfo().username || "designer";
+  return name.toLowerCase().split(/\s+/)[0].replace(/[^a-z0-9]+/g, "").slice(0, 16) || "designer";
+}
+const shareConfig = () => ({ via: "cloudflare", ...(readJSON(CONFIG_FILE, {}).share || {}) });
+function saveShareConfig(share) { writeJSON(CONFIG_FILE, { ...readJSON(CONFIG_FILE, {}), share }); }
+
+const cloudflare = {
+  label: "Cloudflare Pages",
+  run(args, cfg) {
+    const env = { ...process.env, CI: "true", WRANGLER_SEND_METRICS: "false" };
+    if (cfg.account) env.CLOUDFLARE_ACCOUNT_ID = cfg.account;
+    const [cmd, pre] = wranglerCmd();
+    return runCmd(cmd, [...pre, ...args], { env, cwd: os.tmpdir() });
+  },
+  problem(out, cfg) {
+    if (/not authenticated|wrangler login|not logged in|CLOUDFLARE_API_TOKEN|Authentication error/i.test(out))
+      return "Sign in to Cloudflare once: run `npx wrangler login` in Terminal (it opens the browser), then share again.";
+    if (/more than one account/i.test(out))
+      return "Your Cloudflare login can publish to more than one account. Pick one: `proto sharing` lists them.";
+    if (cfg.account && /not a member|does not have access|Unauthorized|10000|forbidden/i.test(out))
+      return "Your Cloudflare login isn't a member of the team account. Ask its owner to invite your email in Cloudflare (Manage account → Members).";
+    if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|fetch failed/i.test(out)) return "Couldn't reach Cloudflare. Check the internet connection and try again.";
+    return "Cloudflare didn't accept it:\n" + out.trim().split("\n").slice(-6).join("\n");
+  },
+  // Signed in? As whom? Which accounts can this login publish to?
+  async status(cfg) {
+    const r = await this.run(["whoami"], {});
+    const out = r.out;
+    if (r.code === 127) return { ready: false, problem: "Node's npx is missing, so Cloudflare's tool (wrangler) can't run. Install Node from nodejs.org." };
+    if (/not authenticated|wrangler login/i.test(out)) return { ready: false, signedIn: false, problem: this.problem(out, cfg) };
+    const email = (out.match(/email ([^\s!.]+@[^\s!]+?)[.!]?\s/i) || [])[1] || null;
+    const accounts = [...out.matchAll(/│\s*([^│\n]+?)\s*│\s*([0-9a-f]{32})\s*│/g)].map((m) => ({ name: m[1], id: m[2] }));
+    if (r.code) return { ready: false, signedIn: !!email, email, accounts, problem: this.problem(out, cfg) };
+    const to = cfg.account ? accounts.find((a) => a.id === cfg.account) : accounts.length === 1 ? accounts[0] : null;
+    let problem = null;
+    if (cfg.account && !to) problem = "Your Cloudflare login isn't a member of the team account set for sharing. Ask its owner to invite your email, or run `proto sharing own`.";
+    else if (!to) problem = "Your Cloudflare login can publish to more than one account. Pick one: proto sharing account <id>.";
+    return { ready: !problem, signedIn: true, email, accounts, to, team: !!cfg.account, problem };
+  },
+  // One Pages project per designer per account; each shared version is a branch deploy with its own URL.
+  async publish(cfg, { dir, branch, message }) {
+    const where = cfg.account || "own";
+    const projects = { ...(cfg.projects || {}) };
+    if (!cfg.projects && cfg.project && cfg.created) projects[where] = cfg.project; // config from before team accounts
+    const save = () => saveShareConfig({ ...shareConfig(), projects });
+    const create = async () => {
+      const name = `proto-${cfg.account ? sharerHandle() + "-" : ""}${crypto.randomBytes(3).toString("hex")}`;
+      const r = await this.run(["pages", "project", "create", name, "--production-branch", "main"], cfg);
+      if (r.code && !/already exists/i.test(r.out)) throw new UserError(this.problem(r.out, cfg));
+      projects[where] = name; save();
+    };
+    if (!projects[where]) await create();
+    const deploy = () => this.run(["pages", "deploy", dir, "--project-name", projects[where], "--branch", branch, "--commit-dirty=true", "--commit-message", message], cfg);
+    let r = await deploy();
+    // The project was deleted, or belongs to another account: make it again, once.
+    if (r.code && /project name is correct|project not found|could not find project/i.test(r.out)) { await create(); r = await deploy(); }
+    if (r.code) throw new UserError(this.problem(r.out, cfg));
+    const urls = r.out.match(/https:\/\/[a-z0-9.-]+\.pages\.dev/gi) || [];
+    const alias = (r.out.match(/alias URL:\s*(https:\/\/\S+)/i) || [])[1];
+    const url = (alias || urls[urls.length - 1] || "").replace(/\/$/, "");
+    if (!url) throw new UserError(this.problem(r.out, cfg));
+    return { url, project: projects[where], account: cfg.account || null };
+  },
+};
+const PUBLISHERS = { cloudflare };
+function publisherFor(cfg) {
+  const p = PUBLISHERS[cfg.via];
+  if (!p) throw new UserError(`Unknown way to share: "${cfg.via}". Run \`proto sharing own\` to use your own Cloudflare account.`);
+  return p;
 }
 
 const sharing = new Map();
@@ -329,20 +397,7 @@ async function doShare(ws, slug, v) {
   const key = `${slug}@${v.version}`;
   if (shares[key]) return { url: shares[key].url, version: v.version, reused: true };
 
-  const cfg = readJSON(CONFIG_FILE, {});
-  const share = { project: "proto-" + crypto.randomBytes(3).toString("hex"), ...(cfg.share || {}) };
-  const env = { ...process.env, CI: "true", WRANGLER_SEND_METRICS: "false" };
-  if (share.account) env.CLOUDFLARE_ACCOUNT_ID = share.account;
-  const [cmd, pre] = wranglerCmd();
-
-  const createProject = async () => {
-    const r = await runCmd(cmd, [...pre, "pages", "project", "create", share.project, "--production-branch", "main"], { cwd: ws, env });
-    if (r.code && !/already exists/i.test(r.out)) throw new UserError(shareProblem(r.out));
-    share.created = true;
-    writeJSON(CONFIG_FILE, { ...readJSON(CONFIG_FILE, {}), share });
-  };
-  if (!share.created) await createProject();
-
+  const cfg = shareConfig(), pub = publisherFor(cfg);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "proto-share-"));
   try {
     const { title, files, entry } = bundle(ws, slug, v);
@@ -351,21 +406,35 @@ async function doShare(ws, slug, v) {
     for (const f of files.filter((x) => !notForLinks(x))) { const to = path.join(dir, f.path); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data); }
     fs.writeFileSync(path.join(dir, "index.html"),
       `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title><meta http-equiv="refresh" content="0; url=${encodeURI(entry)}"><a href="${encodeURI(entry)}">Open ${escapeHtml(title)}</a>\n`);
-    const deploy = () => runCmd(cmd, [...pre, "pages", "deploy", dir, "--project-name", share.project, "--branch", `${slug}-${v.version}`,
-      "--commit-dirty=true", "--commit-message", `${slug} ${v.version}: ${v.label}`], { cwd: ws, env });
-    let r = await deploy();
-    // The project was deleted (or this config came from another account): make it again, once.
-    if (r.code && /project name is correct|project not found|could not find project/i.test(r.out)) { await createProject(); r = await deploy(); }
-    if (r.code) throw new UserError(shareProblem(r.out));
-    const urls = r.out.match(/https:\/\/[a-z0-9.-]+\.pages\.dev/gi) || [];
-    const alias = (r.out.match(/alias URL:\s*(https:\/\/\S+)/i) || [])[1];
-    const url = (alias || urls[urls.length - 1] || "").replace(/\/$/, "");
-    if (!url) throw new UserError(shareProblem(r.out));
-    shares[key] = { url, shared: new Date().toISOString() };
+    const r = await pub.publish(cfg, { dir, branch: `${slug}-${v.version}`, message: `${slug} ${v.version}: ${v.label}` });
+    shares[key] = { url: r.url, shared: new Date().toISOString(), title, label: v.label, by: sharerHandle(), via: cfg.via, account: r.account, project: r.project };
     writeJSON(sharesFile, shares);
-    return { url, version: v.version, reused: false };
+    return { url: r.url, version: v.version, reused: false };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// `proto sharing`: where links go, whether it's ready, and the links shared from this workspace.
+async function sharingCommand(ws, args) {
+  const [what, id] = args;
+  const cfg = shareConfig();
+  if (what === "own") { const { account, ...rest } = cfg; saveShareConfig({ ...rest, via: "cloudflare" }); out("Links go to your own Cloudflare account."); }
+  else if (what === "account") {
+    if (!/^[0-9a-f]{32}$/i.test(id || "")) fail("give the team's Cloudflare account ID (32 letters and digits, on the account's Overview page): proto sharing account <id>");
+    saveShareConfig({ ...cfg, via: "cloudflare", account: id.toLowerCase() });
+    out("Links go to the team's Cloudflare account.");
+  } else if (what) fail("proto sharing [own | account <id>]");
+  const now = shareConfig(), st = await publisherFor(now).status(now);
+  out(`Sharing: ${publisherFor(now).label}, ${now.account ? "team account" : "your own account"}.`);
+  if (st.email) out(`Signed in to Cloudflare as ${st.email}.`);
+  if (st.to) out(`Links go to: ${st.to.name} (${st.to.id}).`);
+  if (st.accounts && st.accounts.length > 1 && !st.to) for (const a of st.accounts) out(`  ${a.name}  ${a.id}`);
+  out(st.ready ? "Ready to share." : `Not ready: ${st.problem}`);
+  const shares = Object.entries(readJSON(path.join(ws, ".proto", "shares.json"), {}));
+  if (shares.length) {
+    out(""); out(`Shared from this workspace (${shares.length}):`);
+    for (const [k, x] of shares.sort((a, b) => (a[1].shared < b[1].shared ? 1 : -1))) out(`  ${k.replace("@", " ")}  ${x.url}`);
   }
 }
 
@@ -693,6 +762,7 @@ Usage: node proto.mjs <command>
   sketches <slug>            List sketches and mark-ups: image path and the text in them
   zip <slug> [vN]            Export a version as a zip (works offline)
   share <slug> [vN]          Publish a version to a link anyone can open (Cloudflare Pages, your own login; flag: share)
+  sharing [own | account <id>]  Where links go and whether it's ready; set a team Cloudflare account (flag: share)
   flag [name on|off]         List flags, or turn an unfinished feature on or off on this computer
   open [slug] [--brand]      Start the studio if needed and open it in the browser
   url [slug]                 Like open, but only print the link
@@ -861,6 +931,11 @@ async function main() {
       if (!flagOn("share")) fail("share links are off. Turn them on with: proto.mjs flag share on");
       const r = await shareVersion(ws, slug, vArg);
       out(r.url);
+      return;
+    }
+    case "sharing": {
+      if (!flagOn("share")) fail("share links are off. Turn them on with: proto.mjs flag share on");
+      await sharingCommand(workspace(), args);
       return;
     }
 
