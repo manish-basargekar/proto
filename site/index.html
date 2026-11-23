@@ -5,154 +5,307 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>proto: HTML prototypes with Claude and Codex</title>
 <meta name="description" content="Describe a prototype to Claude or Codex. proto asks what it needs to know, builds it on your brand, saves every version and gives you a zip to share.">
-<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fcfcfc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Crect x='1.5' y='1.5' width='15' height='15' rx='4' fill='%23fff' stroke='%231a1a19' stroke-width='1.6'/%3E%3Crect x='5' y='5' width='8' height='8' rx='2' fill='%231a1a19'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
+/* Buttons, colours and type sizes follow shiori.sh: Tailwind's neutral greys, Inter, a 672px column,
+   36 / 30 / 24 / 18 / 14px steps, 40px buttons with 8px corners. */
 *,*::before,*::after{box-sizing:border-box}*{margin:0;padding:0}
 :root{color-scheme:light dark;
-  --bg:#fafaf9;--surface:#fff;--text:#1c1c1a;--muted:#62625c;--line:#e4e4e0;--code-bg:#f2f2f0;--accent:#1c1c1a;--accent-text:#fafaf9;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --measure:640px}
-@media (prefers-color-scheme:dark){:root{--bg:#111110;--surface:#1b1b19;--text:#eeeeec;--muted:#a0a09a;--line:#2e2e2b;--code-bg:#1f1f1d;--accent:#eeeeec;--accent-text:#111110}}
+  --bg:oklch(99.11% 0 0); --bg-2:oklch(97% 0 0); --elevated:color-mix(in oklch,oklch(99.11% 0 0) 50%,white); --hover:oklch(97% 0 0);
+  --text:oklch(14.5% 0 0); --text-2:oklch(43.9% 0 0); --text-3:oklch(55.6% 0 0); --text-4:oklch(70.8% 0 0);
+  --line:oklch(92.2% 0 0);
+  --solid:oklch(26.9% 0 0); --solid-hover:oklch(37.1% 0 0); --solid-text:oklch(99.11% 0 0);
+  --ring:0 0 0 .5px oklch(43.9% 0 0 / .2),0 1px 1px -1px oklch(37.1% 0 0 / .1),0 2px 2px -1px oklch(37.1% 0 0 / .06),inset 0 1px 0 oklch(99.11% 0 0 / .7);
+  --lift:0 10px 15px -3px oklch(70.8% 0 0 / .25),0 4px 6px -4px oklch(70.8% 0 0 / .25);
+  --card:0 0 0 .5px oklch(43.9% 0 0 / .2),0 1px 2px oklch(37.1% 0 0 / .06);
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --ease:cubic-bezier(.23,1,.32,1)}
+@media (prefers-color-scheme:dark){:root{
+  --bg:oklch(20.5% 0 0); --bg-2:oklch(23.5% 0 0); --elevated:oklch(26.9% 0 0); --hover:oklch(31% 0 0);
+  --text:oklch(98.5% 0 0); --text-2:oklch(87% 0 0); --text-3:oklch(70.8% 0 0); --text-4:oklch(55.6% 0 0);
+  --line:oklch(30% 0 0);
+  --solid:oklch(92.2% 0 0); --solid-hover:oklch(87% 0 0); --solid-text:oklch(20.5% 0 0);
+  --ring:0 0 0 .5px oklch(100% 0 0 / .14),0 1px 1px -1px oklch(0% 0 0 / .3),inset 0 1px 0 oklch(100% 0 0 / .06);
+  --lift:0 10px 15px -3px oklch(0% 0 0 / .4),0 4px 6px -4px oklch(0% 0 0 / .4);
+  --card:0 0 0 .5px oklch(100% 0 0 / .14)}}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{background:var(--bg);color:var(--text);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:4px}
-a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
-main{max-width:var(--measure);margin:0 auto;padding:72px 20px 96px}
-.mark{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;letter-spacing:-.01em}
-h1{font-size:clamp(32px,6vw,44px);line-height:1.1;letter-spacing:-.025em;font-weight:600;margin:40px 0 16px;text-wrap:balance}
-.lead{font-size:19px;color:var(--muted);text-wrap:pretty}
-h2{font-size:22px;line-height:1.25;letter-spacing:-.015em;font-weight:600;margin:64px 0 12px;scroll-margin-top:24px}
-h3{font-size:16px;font-weight:600;margin:28px 0 6px}
-p{margin-bottom:12px;text-wrap:pretty}
-ul,ol{padding-left:22px;margin-bottom:12px}li{margin-bottom:6px}li::marker{color:var(--muted)}
-.muted{color:var(--muted)}
-.note{font-size:15px;color:var(--muted)}
-code{font:.88em/1.5 var(--mono);background:var(--code-bg);padding:2px 6px;border-radius:6px}
-.block{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:12px 0 8px}
-.block pre{font:14px/1.65 var(--mono);padding:16px 64px 16px 18px;white-space:pre-wrap;word-break:break-word}
-.block .label{display:block;padding:10px 18px 0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.copy{position:absolute;top:10px;right:10px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:500 13px/1 var(--sans);cursor:pointer;transition:background-color .15s ease}
-@media (hover:hover){.copy:hover{background:var(--code-bg)}}
-.copy:active{transform:scale(.97)}
-.steps{counter-reset:s;list-style:none;padding:0}
-.steps>li{counter-increment:s;position:relative;padding-left:40px;margin-bottom:28px}
-.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-text);font:600 14px/26px var(--sans);text-align:center}
-.tree{font:14px/1.7 var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;white-space:pre;overflow-x:auto}
-dt{font-weight:600;margin-top:16px}dd{color:var(--muted);margin-top:2px}
-footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body{background:var(--bg);color:var(--text);font:400 16px/24px var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11"}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:8px}
+a{color:inherit;text-decoration:none}
+.col{max-width:672px;margin:0 auto;padding:0 16px}
+.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 16px;border:0;border-radius:8px;
+  font:500 14px/20px var(--sans);white-space:nowrap;cursor:pointer;user-select:none;touch-action:manipulation;
+  background:var(--elevated);color:var(--text);box-shadow:var(--ring);transition:background-color .15s ease,transform .15s var(--ease)}
+.btn.primary{background:var(--solid);color:var(--solid-text);box-shadow:var(--lift)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn.full{width:100%}
+@media (hover:hover){.btn:hover{background:var(--hover)}.btn.primary:hover{background:var(--solid-hover)}}
+.btn:active{transform:scale(.96)}
+.btn .done{display:none}
+.btn[data-copied] .idle{display:none}.btn[data-copied] .done{display:block}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:linear-gradient(to top,var(--bg-2),transparent)}
+.hero .col{display:flex;flex-direction:column;gap:40px;padding-top:64px;padding-bottom:64px}
+.mark{display:block;width:44px;height:44px}
+.say{display:flex;flex-direction:column;gap:16px}
+h1{max-width:32rem;font-size:30px;line-height:36px;font-weight:500;letter-spacing:-.5px;text-wrap:pretty}
+.lead{font-size:24px;line-height:32px;font-weight:500;letter-spacing:-.2px;color:var(--text-3);text-wrap:pretty}
+@media (min-width:1280px){h1{font-size:36px;line-height:40px;letter-spacing:-.7px}.lead{font-size:30px;line-height:36px;letter-spacing:-.4px}}
+.go-row{display:flex;flex-direction:column;gap:16px}
+.ctas{display:flex;flex-wrap:wrap;gap:8px}
+.access{font-size:14px;line-height:20px;color:var(--text-3)}
+.access a{color:var(--text-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+
+/* The studio, drawn (decorative) */
+.shot{position:relative;width:min(1120px,calc(100% - 32px));margin:0 auto -1px;aspect-ratio:1120/560;border-radius:12px 12px 0 0;overflow:hidden;
+  box-shadow:0 0 0 .5px oklch(43.9% 0 0 / .25),0 20px 40px -12px oklch(37.1% 0 0 / .25)}
+.stage{position:absolute;left:0;top:0;width:1120px;height:560px;transform-origin:0 0;transform:scale(var(--k,1));
+  background:radial-gradient(ellipse 70% 55% at 50% 42%,rgba(255,255,255,.035),transparent 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0) 0 0/20px 20px,#000;
+  font:500 13px/1 var(--sans);color:#ededed}
+.stage .frame{position:absolute;left:170px;top:56px;width:780px;height:420px;background:#fafafa;color:#171717;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 24px 32px -8px rgba(0,0,0,.48);padding:44px 40px;font-family:var(--sans)}
+.frame .eyebrow{font-size:12px;color:#737373;letter-spacing:.02em}
+.frame h4{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:8px 0 26px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.plan{border-radius:12px;background:#fff;box-shadow:0 0 0 1px #e5e5e5;padding:18px;display:flex;flex-direction:column;gap:10px}
+.plan.on{box-shadow:0 0 0 1.5px #2f5bea}
+.plan b{font-size:14px;font-weight:600}
+.plan .price{font-size:28px;font-weight:600;letter-spacing:-.02em}.plan .price small{font-size:13px;color:#737373;font-weight:400}
+.plan ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#525252;line-height:1.3}
+.plan .go{margin-top:6px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:600;background:#f0f0f0}
+.plan.on .go{background:#2f5bea;color:#fff}
+.surf{position:absolute;background:#0a0a0a;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 2px 2px rgba(0,0,0,.32),0 8px 16px -4px rgba(0,0,0,.32)}
+.dock{left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;white-space:nowrap}
+.d{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px}
+.d.ic{width:32px;padding:0;justify-content:center;color:#a1a1a1}
+.d .k{font:500 12px/1 var(--mono);color:#8a8a8a}
+.d.on{background:#ededed;color:#0a0a0a}.d.on .k{color:#0a0a0a;opacity:.55}
+.d .at{font:400 12px/1 var(--mono);color:#a1a1a1}
+.d .dot{width:5px;height:5px;border-radius:50%;background:#7c9bff}
+.modes{display:flex;gap:2px;padding:2px;margin:0 4px;border-radius:999px;background:#1a1a1a}
+.modes span{height:28px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;color:#a1a1a1}
+.modes span.on{background:#ededed;color:#0a0a0a}
+.vr{width:1px;height:16px;background:#333;margin:0 6px}
+.grip{width:20px;display:grid;place-items:center;color:#8a8a8a}
+.view{left:16px;top:16px;height:44px;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 14px 0 8px}
+.view .at{font:400 12px/1 var(--mono);color:#a1a1a1}
+.kit{right:16px;top:16px;width:260px;border-radius:12px;overflow:hidden}
+.kit .bar{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;border-bottom:1px solid #262626}
+.kit .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.kit .h{font-weight:600;margin:6px 0 4px}
+.kit .act{height:32px;display:flex;align-items:center;padding:0 12px;border-radius:8px;background:#1a1a1a;color:#a1a1a1}
+.kit .sl{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:8px;color:#a1a1a1;background:linear-gradient(90deg,#232323 0 var(--v),#1a1a1a var(--v) 100%)}
+.kit .sl span:last-child{font:400 12px/1 var(--mono)}
+
+/* Sections */
+section.block{padding:96px 0 0}
+h2{font-size:24px;line-height:32px;font-weight:500;max-width:28rem;text-wrap:balance}
+h2 + .sub{font-size:24px;line-height:32px;font-weight:500;color:var(--text-4);text-wrap:balance;max-width:32rem}
+.features{display:grid;grid-template-columns:1fr 1fr;gap:56px 32px;margin-top:48px}
+.feature .icon{display:block;width:24px;height:24px;margin-bottom:16px;color:var(--text)}
+.feature h3{font-size:18px;line-height:28px;font-weight:500}
+.feature p{font-size:18px;line-height:1.4;font-weight:500;color:var(--text-3);text-wrap:pretty}
+@media (max-width:560px){.features{grid-template-columns:1fr;gap:40px}}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);margin:48px -40px 0;border-radius:12px;background:var(--bg);box-shadow:var(--card);overflow:hidden}
+.cards>div{display:flex;flex-direction:column;gap:4px;padding:24px 20px 20px}
+.cards>div+div{border-left:1px solid var(--line)}
+.cards .icon{margin-bottom:12px}
+.cards h3{font-size:16px;line-height:24px;font-weight:500}
+.cards p{font-size:15px;line-height:22px;font-weight:500;color:var(--text-3);flex:1;margin-bottom:16px;text-wrap:pretty}
+@media (max-width:760px){.cards{grid-template-columns:1fr;margin:48px 0 0}.cards>div+div{border-left:0;border-top:1px solid var(--line)}}
+.prompt{margin-top:24px;border-radius:12px;box-shadow:var(--card);background:var(--elevated)}
+.prompt summary{display:flex;align-items:center;justify-content:space-between;gap:12px;height:48px;padding:0 16px;cursor:pointer;list-style:none;font-size:14px;font-weight:500;color:var(--text-2)}
+.prompt summary::-webkit-details-marker{display:none}
+.prompt pre{font:13px/1.65 var(--mono);color:var(--text-2);padding:0 16px 16px;white-space:pre-wrap;word-break:break-word}
+.chev{width:16px;height:16px;color:var(--text-4);transition:transform .2s var(--ease)}
+details[open]>summary .chev{transform:rotate(180deg)}
+
+.asks{margin-top:40px;border-radius:12px;box-shadow:var(--card);background:var(--elevated);padding:8px}
+.asks li{list-style:none;display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;border-radius:8px;font-size:16px;line-height:22px}
+.asks li+li{border-top:1px solid var(--line);border-radius:0}
+.asks .who{flex:none;width:20px;height:20px;border-radius:50%;background:var(--bg-2);box-shadow:0 0 0 .5px oklch(43.9% 0 0 / .25)}
+.keys{margin-top:20px;font-size:15px;line-height:24px;color:var(--text-3);text-wrap:pretty}
+kbd,code{font:500 12px/1 var(--mono);color:var(--text-2);background:var(--bg-2);box-shadow:0 0 0 .5px oklch(43.9% 0 0 / .25);border-radius:5px;padding:3px 6px;white-space:nowrap}
+.tree{margin-top:40px;font:14px/1.8 var(--mono);color:var(--text-2);background:var(--elevated);box-shadow:var(--card);border-radius:12px;padding:20px 24px;white-space:pre;overflow-x:auto}
+.tree b{font-weight:500;color:var(--text)}
+
+.faq{margin-top:40px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:12px 0;cursor:pointer;list-style:none;font-size:16px;font-weight:500}
+.faq summary::-webkit-details-marker{display:none}
+.faq p{padding:0 32px 20px 0;color:var(--text-3);font-size:16px;line-height:26px}
+
+footer{margin-top:128px;padding:48px 16px 64px;display:flex;flex-direction:column;align-items:center;gap:20px;font-size:14px;color:var(--text-4)}
+footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px}
+@media (hover:hover){footer a:hover{color:var(--text-2)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.btn:active{transform:none}}
 </style>
 </head>
 <body>
-<main>
-  <div class="mark">
-    <svg width="22" height="22" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="8" height="8" rx="2" fill="currentColor"/></svg>
-    proto
+<header class="hero">
+  <div class="col">
+    <svg class="mark" viewBox="0 0 18 18" aria-label="proto" role="img"><rect x="1.5" y="1.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="5" y="5" width="8" height="8" rx="2" fill="currentColor"/></svg>
+    <div class="say">
+      <h1>HTML prototypes with Claude and Codex, every version kept.</h1>
+      <p class="lead">Describe what you want. proto asks what it needs to know, builds it on your brand and gives you options to compare.</p>
+    </div>
+    <div class="go-row">
+    <div class="ctas">
+      <button class="btn primary" type="button" data-copy="prompt" data-label="Copy setup prompt">
+        <svg class="icon idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 15.25c-.97 0-1.75-.78-1.75-1.75V6.75c0-1.1.9-2 2-2h6.75c.97 0 1.75.78 1.75 1.75"/><rect width="10.5" height="10.5" x="8.75" y="8.75" rx="2"/></svg>
+        <svg class="icon done" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span>Copy setup prompt</span>
+      </button>
+      <a class="btn" href="#install">Other ways to install</a>
+      <a class="btn" href="#questions">Questions</a>
+    </div>
+    <p class="access">In private testing. Ask Manish to add your GitHub account, then paste the prompt into Claude or Codex.</p>
+    </div>
   </div>
 
-  <h1>HTML prototypes with Claude and Codex, without the mess.</h1>
-  <p class="lead">Describe what you want. proto asks what it needs to know, builds it on your brand, saves every version, and gives you a zip to share. It runs on your computer, with the Claude or Codex plan you already have.</p>
+  <div class="shot" role="img" aria-label="The proto studio: a pricing card prototype with three options, A Quiet, B Ledger and C Spotlight, a View panel, and proto's panel with Share and Tune.">
+    <div class="stage" aria-hidden="true">
+      <div class="frame">
+        <div class="eyebrow">Pricing</div>
+        <h4>Climate reports for every team size</h4>
+        <div class="plans">
+          <div class="plan"><b>Starter</b><div class="price">$12 <small>/ month</small></div><ul><li>5 reports a month</li><li>PDF export</li><li>Email support</li></ul><div class="go">Choose Starter</div></div>
+          <div class="plan on"><b>Team</b><div class="price">$29 <small>/ month</small></div><ul><li>Unlimited reports</li><li>Shared workspace</li><li>Priority support</li></ul><div class="go">Choose Team</div></div>
+          <div class="plan"><b>Business</b><div class="price">$79 <small>/ month</small></div><ul><li>Everything in Team</li><li>SSO and audit log</li><li>A named contact</li></ul><div class="go">Talk to us</div></div>
+        </div>
+      </div>
+      <div class="surf view"><span class="grip">⋮⋮</span><b>View</b><span class="at">Desktop</span></div>
+      <div class="surf kit">
+        <div class="bar"><span class="grip">⋮⋮</span><b>proto</b></div>
+        <div class="body"><div class="h">Share</div><div class="act">Download zip</div><div class="h">Card</div>
+          <div class="sl" style="--v:48%"><span>Radius</span><span>12</span></div><div class="sl" style="--v:60%"><span>Gap</span><span>14</span></div></div>
+      </div>
+      <div class="surf dock">
+        <span class="grip">⋮⋮</span><span class="d ic">▣</span>
+        <span class="d">Pricing card <span class="at">v3 · B</span></span>
+        <span class="modes"><span class="on">Prototype</span><span>Draw</span></span>
+        <span class="vr"></span>
+        <span class="d"><span class="k">A</span>Quiet</span><span class="d on"><span class="k">B</span>Ledger<span class="dot"></span></span><span class="d"><span class="k">C</span>Spotlight</span>
+        <span class="d ic">↻</span>
+      </div>
+    </div>
+  </div>
+</header>
 
-  <h2 id="what">What you get</h2>
-  <ul>
-    <li><strong>Questions before building.</strong> If your request is thin, proto asks a few quick questions and for an example you like, so the first version is close.</li>
-    <li><strong>Your brand, every time.</strong> Point it at your website, repo or guidelines once. Every prototype follows it.</li>
-    <li><strong>Good by default.</strong> Real content, accessible, responsive, light and dark, motion that feels right.</li>
-    <li><strong>Options to compare.</strong> Ask for options and get three different takes, lettered A, B, C, with a note on when each wins and which one proto would pick. Press 1, 2, 3 to flip.</li>
-    <li><strong>Tune by hand.</strong> Sliders for the values that matter: radius, spacing, bounce, colour. Your AI reads what you set.</li>
-    <li><strong>Checks its own work.</strong> Before you see anything, proto checks it at phone and desktop size, with worst-case data, for accessibility, and for values that don't come from your brand.</li>
-    <li><strong>Sketch and mark up.</strong> Draw a layout idea, or draw on a screenshot of the prototype (“bigger”, an arrow, a circle). It's saved where your AI can see it: just say “use my sketch”. Built on Excalidraw.</li>
-    <li><strong>Learns your taste.</strong> Correct it once ("don't move the button") and every future prototype follows the rule.</li>
-    <li><strong>Every version saved.</strong> Go back to any earlier version; nothing is ever lost.</li>
-    <li><strong>A gallery.</strong> All your prototypes and their versions in one place, with your brand in its own tab.</li>
-    <li><strong>Zip to share.</strong> One file that opens offline in any browser.</li>
-  </ul>
+<main class="col">
+  <section class="block" aria-labelledby="what">
+    <h2 id="what">Ask for a prototype. Get options to compare.</h2>
+    <p class="sub">proto asks until the brief is clear, then builds different takes behind tabs, on your brand.</p>
+    <div class="features">
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><h3>Questions first</h3><p>If the request is thin, it asks a few questions and for an example you like.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/></svg><h3>Your brand</h3><p>Point it at a website, repo or guidelines once. Every prototype follows it.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><h3>Options</h3><p>Different takes lettered A, B, C, each with a note on when it wins.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><h3>Tune by hand</h3><p>Sliders for radius, spacing, bounce and colour. Your AI reads what you set.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><h3>Checks its own work</h3><p>Phone and desktop sizes, worst-case data, accessibility and off-brand values, before you see it.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21h8"/><path d="M21.17 6.81a1 1 0 0 0-3.98-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg><h3>Sketch and mark up</h3><p>Draw a layout, or draw on a screenshot. Then say “use my sketch”.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><h3>Learns your taste</h3><p>Correct it once and every future prototype follows the rule.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><h3>Every version saved</h3><p>Go back to any version. Nothing is ever lost.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><h3>A gallery</h3><p>Every prototype and its versions in one place, with your brand in its own tab.</p></div>
+      <div class="feature"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg><h3>Zip to share</h3><p>One file that opens offline in any browser.</p></div>
+    </div>
+  </section>
 
-  <h2 id="install">Install</h2>
-  <p>Works in <strong>Claude Code</strong>, the <strong>Claude desktop app</strong> (Code tab) and the <strong>Codex app</strong>.</p>
-
-  <ol class="steps">
-    <li>
-      <strong>Get access.</strong> proto is in private testing. Ask Manish to add your GitHub account, then make sure your computer is signed in to GitHub (your AI can help: “sign me in to GitHub with the gh command”).
-    </li>
-    <li>
-      <strong>Paste this into Claude or Codex.</strong> It installs proto and sets up your Prototypes folder.
-      <div class="block">
-        <span class="label">Prompt</span>
-        <pre id="prompt">Install proto (https://proto.mnsh.me) for me. First make sure Node.js 18 or newer and git are installed, and install them if not. Then run:
+  <section class="block" id="install" aria-labelledby="install-h">
+    <h2 id="install-h">Install with one message.</h2>
+    <p class="sub">Works in Claude Code, the Claude desktop app (Code tab) and the Codex app.</p>
+    <div class="cards">
+      <div><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><h3>Prompt</h3><p>Paste into Claude or Codex. It installs proto and sets up your Prototypes folder.</p>
+        <button class="btn sm full" type="button" data-copy="prompt" data-label="Copy prompt"><span>Copy prompt</span></button></div>
+      <div><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><h3>Terminal</h3><p>Installs for every AI coding agent on your computer.</p>
+        <button class="btn sm full" type="button" data-copy="cmd" data-label="npx skills add …"><span>npx skills add …</span></button></div>
+      <div><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><h3>Claude Code plugin</h3><p>Updates itself, and runs proto's checks after every edit.</p>
+        <button class="btn sm full" type="button" data-copy="plugin" data-label="/plugin install …"><span>/plugin install …</span></button></div>
+    </div>
+    <details class="prompt">
+      <summary>What the prompt says<svg class="chev icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <pre id="prompt">Install proto (https://proto.mnsh.me) for me. First make sure Node.js 18 or newer and git are installed, and install them if not. Then run:
 
 npx skills add manish-basargekar/proto -g -y
 
 When it's done, use the proto skill to set up my proto workspace and ask me what I'd like to prototype first. If the proto skill isn't available in this chat yet, tell me to start a new chat.</pre>
-        <button class="copy" type="button" data-copy="prompt">Copy</button>
-      </div>
-    </li>
-    <li>
-      <strong>Make something.</strong> In any chat, ask for a prototype (see below). That's it.
-    </li>
-  </ol>
-
-  <h3>Prefer the terminal?</h3>
-  <div class="block">
-    <pre id="cmd">npx skills add manish-basargekar/proto -g -y</pre>
-    <button class="copy" type="button" data-copy="cmd">Copy</button>
-  </div>
-  <p class="note">Installs proto for every AI coding agent it finds on your computer (Claude Code, Codex and others).</p>
-
-  <h3>Claude Code plugin (updates itself)</h3>
-  <div class="block">
-    <pre id="plugin">/plugin marketplace add manish-basargekar/proto
+    </details>
+    <pre id="cmd" hidden>npx skills add manish-basargekar/proto -g -y</pre>
+    <pre id="plugin" hidden>/plugin marketplace add manish-basargekar/proto
 /plugin install proto@proto</pre>
-    <button class="copy" type="button" data-copy="plugin">Copy</button>
-  </div>
-  <p class="note">Type these inside Claude Code. The plugin also runs proto's checks automatically after every edit and before Claude says it's done. To get updates automatically, open <code>/plugin</code>, go to Marketplaces, choose proto and turn on auto-update.</p>
+  </section>
 
-  <h2 id="use">Use it</h2>
-  <p>Just ask. A few ways to start:</p>
-  <ul>
-    <li>“Make a prototype of a pricing page for our climate reports.”</li>
-    <li>“Use the brand from altcarbon.com for my prototypes.”</li>
-    <li>“Show me three directions for the signup card.”</li>
-    <li>“Go back to version 2.” · “Compare v2 and v4.”</li>
-    <li>“Zip the pricing page so I can send it.”</li>
-    <li>“Open my proto gallery.”</li>
-  </ul>
-  <p class="muted">In the studio, the shortcuts are the ones design tools use: the arrow keys or <code>1</code>–<code>9</code> switch options, <code>R</code> replays, <code>Shift</code>+<code>D</code> switches between the prototype and Draw, and <code>⌘</code>+<code>\</code> hides the interface. Every view has an address like <code>pricing v3 B</code> (version 3, option B) that you can say to your AI.</p>
+  <section class="block" aria-labelledby="use">
+    <h2 id="use">Then just ask.</h2>
+    <p class="sub">In any chat, in your own words.</p>
+    <ul class="asks">
+      <li><span class="who" aria-hidden="true"></span>Make a prototype of a pricing page for our climate reports.</li>
+      <li><span class="who" aria-hidden="true"></span>Use the brand from altcarbon.com for my prototypes.</li>
+      <li><span class="who" aria-hidden="true"></span>Show me three directions for the signup card.</li>
+      <li><span class="who" aria-hidden="true"></span>Go back to version 2.</li>
+      <li><span class="who" aria-hidden="true"></span>Zip the pricing page so I can send it.</li>
+    </ul>
+    <p class="keys">In the studio, <kbd>←</kbd> <kbd>→</kbd> or <kbd>1</kbd>–<kbd>9</kbd> switch options, <kbd>R</kbd> replays, <kbd>⇧</kbd> <kbd>D</kbd> switches to Draw and <kbd>⌘</kbd> <kbd>\</kbd> hides the interface. Every view has an address like <code>pricing v3 B</code> (version 3, option B) you can say to your AI.</p>
+  </section>
 
-  <h2 id="where">Where your work lives</h2>
-  <p>Everything stays on your computer, in one folder:</p>
-  <div class="tree">~/Prototypes
+  <section class="block" aria-labelledby="where">
+    <h2 id="where">Everything stays on your computer.</h2>
+    <p class="sub">One folder, with every version kept inside it.</p>
+    <div class="tree"><b>~/Prototypes</b>
 ├── prototypes/     one folder per prototype
 ├── brand/          your brand guide and styles
 ├── TASTE.md        rules learned from your corrections
 └── exports/        zips you've made</div>
-  <p class="note">Every saved version is kept inside this folder (using git, which proto handles for you).</p>
+  </section>
 
-  <h2 id="faq">Questions</h2>
-  <dl>
-    <dt>Does it cost anything?</dt>
-    <dd>No. It uses the Claude or Codex plan you already have.</dd>
-    <dt>Can I share a link instead of a zip?</dt>
-    <dd>Not yet. Links work on your own computer only; online sharing is coming.</dd>
-    <dt>How do I update?</dt>
-    <dd>Ask your AI to “update proto”, or run <code>npx skills update proto</code>.</dd>
-    <dt>How do I remove it?</dt>
-    <dd>Run <code>npx skills remove proto -g</code>. Your Prototypes folder stays.</dd>
-  </dl>
-
-  <footer>proto 0.8</footer>
+  <section class="block" id="questions" aria-labelledby="faq">
+    <h2 id="faq">Questions</h2>
+    <div class="faq">
+      <details><summary>Does it cost anything?<svg class="chev icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>No. It uses the Claude or Codex plan you already have.</p></details>
+      <details><summary>Can I share a link instead of a zip?<svg class="chev icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Not yet. Links work on your own computer only; online sharing is coming.</p></details>
+      <details><summary>How do I update?<svg class="chev icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Ask your AI to “update proto”, or run <code>npx skills update proto</code>. With the Claude Code plugin, turn on auto-update in <code>/plugin</code> → Marketplaces → proto.</p></details>
+      <details><summary>How do I remove it?<svg class="chev icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Run <code>npx skills remove proto -g</code>. Your Prototypes folder stays.</p></details>
+      <details><summary>Where is my work saved?<svg class="chev icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>In your Prototypes folder. Versions are kept with git, which proto handles for you.</p></details>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <svg width="24" height="24" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="5" y="5" width="8" height="8" rx="2" fill="currentColor"/></svg>
+  <nav aria-label="Footer"><a href="#what">What you get</a><a href="#install">Install</a><a href="#use">Use it</a><a href="#questions">Questions</a></nav>
+  <span>proto 0.8</span>
+</footer>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+
 <script>
-  for (const b of document.querySelectorAll(".copy")) {
+  // Copy buttons: copy the text of the element named in data-copy, then say so for 1.6s.
+  const live = document.getElementById("live");
+  for (const b of document.querySelectorAll("[data-copy]")) {
+    const label = b.querySelector("span");
     b.addEventListener("click", async () => {
       const text = document.getElementById(b.dataset.copy).textContent;
-      try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
-      catch { b.textContent = "Select and copy"; }
-      setTimeout(() => (b.textContent = "Copy"), 1600);
+      let msg = "Copied";
+      try { await navigator.clipboard.writeText(text); } catch { msg = "Couldn't copy. Open “What the prompt says” and copy it there."; }
+      b.style.minWidth = b.offsetWidth + "px"; // "Copied" is shorter; the buttons beside it must not move
+      b.setAttribute("data-copied", "");
+      if (label) label.textContent = msg === "Copied" ? "Copied" : "Couldn't copy";
+      live.textContent = msg;
+      clearTimeout(b._t);
+      b._t = setTimeout(() => { b.removeAttribute("data-copied"); if (label) label.textContent = b.dataset.label; }, 1600);
     });
   }
+  // The drawn studio is 1120px wide; scale it to its box.
+  const shot = document.querySelector(".shot"), stage = document.querySelector(".stage");
+  new ResizeObserver(() => stage.style.setProperty("--k", shot.clientWidth / 1120)).observe(shot);
 </script>
 </body>
 </html>
