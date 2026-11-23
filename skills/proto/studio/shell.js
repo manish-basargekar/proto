@@ -78,58 +78,82 @@ const copy = async (text, msg) => { try { await navigator.clipboard.writeText(te
 $("copy-address").addEventListener("click", () => copy(address(), "Copied: " + address()));
 
 // ---------- options ----------
-// The bar shows the options 3 at a time; ‹ › slide the row to the previous or next 3 without switching
-// option, and a count says which ones are showing. Up to 4 options all show, with no arrows.
-// When the current option changes to one that isn't showing (keys, a link), the row follows it.
-const SHOWN = 3;
-let page = 0, lastCur = -1;
+// The bar shows the options 5 at a time (3 on mid-width windows; phones show other options as letters, so 5 fit);
+// ‹ › slide the row to the previous or next ones without switching option. Up to 5 options all show, no arrows.
+// All options sit in one row behind a window as wide as the ones showing; the arrows glide the row and
+// the window eases to the new width. When the current option changes to one that isn't showing
+// (keys, a link), the row follows it.
+const shownCount = () => (innerWidth > 720 && innerWidth < 1180 ? 3 : 5);
+let page = 0, lastCur = -1, optSig = "", optEls = null;
 function renderTabs() {
   const p = proto(); const tabs = $("tabs");
   const opts = (p && p.options) || [];
-  if (opts.length < 2) { dock.setAttribute("data-no-options", ""); return; }
+  if (opts.length < 2) { dock.setAttribute("data-no-options", ""); optSig = ""; return; }
   dock.removeAttribute("data-no-options");
   const n = opts.length, cur = Math.max(0, opts.findIndex((o) => o.key === p.option));
-  const paged = n > SHOWN + 1, pages = Math.ceil(n / SHOWN);
-  if (!paged) page = 0;
-  else {
-    if (cur !== lastCur && Math.floor(cur / SHOWN) !== page) page = Math.floor(cur / SHOWN);
-    page = Math.min(Math.max(0, page), pages - 1);
-  }
+  const SHOWN = shownCount(), paged = n > SHOWN;
+  const sig = opts.map((o) => `${o.key}${o.name}${o.pick ? "*" : ""}${o.note || ""}`).join("|");
+  let fresh = false;
+  if (sig !== optSig || paged !== (optEls && optEls.paged)) { optSig = sig; fresh = true; buildOptions(p, opts, paged); }
+  optEls.tabs.forEach((b, i) => b.setAttribute("aria-current", String(i === cur)));
+  if (paged && (fresh || cur !== lastCur) && Math.floor(cur / SHOWN) !== page) page = Math.floor(cur / SHOWN);
   lastCur = cur;
-  const from = paged ? page * SHOWN : 0, to = paged ? Math.min(n, from + SHOWN) : n;
-  const tip = (o, i) => [`${o.key} · ${o.name}${o.pick ? " (my pick)" : ""}`, o.note, i < 9 ? `Key ${i + 1}` : ""].filter(Boolean).join("\n");
+  layoutOptions(!fresh);
+}
+function buildOptions(p, opts, paged) {
+  const tip = (o, i) => [`${o.key} · ${o.name}${o.pick ? " (my pick)" : ""}`, o.note, i < 9 ? `Key ${i + 1}` : "", "Options are alternatives side by side."].filter(Boolean).join("\n");
   const arrow = (dir) => {
-    const b = document.createElement("button"), off = dir < 0 ? page === 0 : page === pages - 1;
+    const b = document.createElement("button");
     b.className = "dbtn icon opt-arrow";
     b.innerHTML = window.protoIcons.svg(dir < 0 ? "chevron-left" : "chevron-right");
     b.setAttribute("aria-label", dir < 0 ? "Show the previous options" : "Show the next options");
     b.title = dir < 0 ? "Previous options" : "Next options";
-    if (off) b.setAttribute("aria-disabled", "true");
-    b.addEventListener("click", () => { if (off) return; page += dir; renderTabs(); });
+    b.addEventListener("click", () => { if (b.getAttribute("aria-disabled") === "true") return; page += dir; layoutOptions(true); });
     return b;
   };
-  const kids = [];
-  if (paged) kids.push(arrow(-1));
-  for (let i = from; i < to; i++) {
-    const o = opts[i], b = document.createElement("button");
+  const view = document.createElement("div"), row = document.createElement("div");
+  view.className = "opt-view"; row.className = "opt-row"; view.append(row);
+  const tabs = opts.map((o, i) => {
+    const b = document.createElement("button");
     b.className = "dbtn tab";
     b.innerHTML = '<span class="k"></span><span class="n"></span>';
     b.querySelector(".k").textContent = o.key; b.querySelector(".n").textContent = o.name;
     if (o.pick) b.insertAdjacentHTML("beforeend", '<span class="dot" title="My pick"></span>');
     b.title = tip(o, i);
-    b.setAttribute("aria-current", String(i === cur));
     b.addEventListener("click", () => p.select(o.key));
-    kids.push(b);
-  }
-  if (paged) {
-    kids.push(arrow(1));
-    const c = document.createElement("span");
-    c.className = "opt-count"; c.setAttribute("aria-live", "polite");
-    c.textContent = `${from + 1}${to - from > 1 ? "–" + to : ""} of ${n}`;
-    kids.push(c);
-  }
-  tabs.replaceChildren(...kids);
+    return b;
+  });
+  row.append(...tabs);
+  const prev = paged ? arrow(-1) : null, next = paged ? arrow(1) : null;
+  $("tabs").replaceChildren(...[prev, view, next].filter(Boolean));
+  $("tabs").classList.toggle("paged", paged);
+  optEls = { view, row, tabs, prev, next, paged };
 }
+function layoutOptions(animate) {
+  if (!optEls) return;
+  const { view, row, tabs, prev, next, paged } = optEls, n = tabs.length, SHOWN = shownCount();
+  const pages = Math.ceil(n / SHOWN);
+  page = paged ? Math.min(Math.max(0, page), pages - 1) : 0;
+  // The last group is the final SHOWN options, so the window stays the same size all the way along.
+  const from = paged ? Math.min(page * SHOWN, n - SHOWN) : 0, to = paged ? from + SHOWN : n;
+  tabs.forEach((b, i) => { b.inert = i < from || i >= to; });
+  if (!animate) { view.style.transition = row.style.transition = "none"; }
+  if (paged) {
+    const pad = 3, first = tabs[from], last = tabs[to - 1];
+    view.style.width = last.offsetLeft + last.offsetWidth - first.offsetLeft + pad * 2 + "px";
+    row.style.transform = `translateX(${pad - first.offsetLeft}px)`;
+    prev.setAttribute("aria-disabled", String(page === 0));
+    next.setAttribute("aria-disabled", String(page === pages - 1));
+  } else { view.style.width = ""; row.style.transform = ""; }
+  if (!animate) requestAnimationFrame(() => { view.style.transition = row.style.transition = ""; });
+}
+// Names change width when fonts load, when the window crosses phone width, or when the current option changes;
+// how many show changes with the window's width.
+let shownWas = shownCount();
+addEventListener("resize", () => {
+  if (shownCount() !== shownWas) { shownWas = shownCount(); optSig = ""; lastCur = -1; renderTabs(); } else layoutOptions(false);
+});
+document.fonts && document.fonts.ready.then(() => layoutOptions(false));
 $("replay").addEventListener("click", () => { const p = proto(); if (p) p.replay(); });
 
 // ---------- view ----------

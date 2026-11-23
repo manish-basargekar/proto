@@ -26,7 +26,7 @@
 
   <div class="chrome" id="chrome">
     <!-- The bottom bar, the studio's one toolbar. Prototype: the gallery, Prototype / Draw, the version you're on (versions and sketches), the options, Replay.
-         Draw: the same, with the sketch you're on (rename, new, saved ones), Mark up prototype and Copy image. Options show 3 at a time; ‹ › slide the row. Drags by its grip. -->
+         Draw: the same, with the sketch you're on (rename, new, saved ones), Mark up prototype and Copy image. Options show 5 at a time; ‹ › slide the row. Drags by its grip. -->
     <div class="dock" id="dock" role="toolbar" aria-label="proto">
       <div class="dock-lead">
         <button class="handle" id="dock-handle" title="Drag to move · double-click to put it back" aria-label="Move the bar"><i data-icon="grip-vertical"></i></button>
@@ -39,7 +39,7 @@
       </div>
       <div class="group" data-for="proto">
         <span class="vr"></span>
-        <button class="dbtn where" id="where" popovertarget="versions" title="{{TITLE}}: versions and sketches">
+        <button class="dbtn where" id="where" popovertarget="versions" title="Version: a saved moment. Your AI saves one each time it finishes. Click for every version and sketch.">
           <span class="where-at" id="where-at"></span><i data-icon="chevron-down" class="chev"></i>
         </button>
         <span class="vr" data-opts></span>
