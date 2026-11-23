@@ -34,6 +34,9 @@ If `${CLAUDE_SKILL_DIR}` wasn't filled in, use the folder this file is in. Below
 | `proto open [slug] [--brand]` | Open the studio (a prototype, the gallery or the Brand tab) |
 | `proto url [slug]` | The link, without opening it |
 
+## Options and versions
+Options (A, B, C) are alternatives side by side at one moment. Versions (v1, v2) are saved moments, one per round you finish. When the user says variants, versions, directions or takes and means alternatives, build options and call them options in your reply; say "version" only for a save.
+
 ## Addresses
 Every view has an address: prototype, version, option. `pricing-card v3 B` is version 3, option B. `pricing-card B` is the latest work. Use addresses when you talk about options and versions, and understand them when the user does. Links follow the same shape: `<studio>/p/pricing-card/v3/b`.
 

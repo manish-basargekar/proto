@@ -1,6 +1,6 @@
 # Options
 
-- Build options when the user asks for options, directions, ideas or versions to compare. Otherwise build one design.
+- Build options when the user asks for alternatives: options, directions, ideas, variants, or "versions" to compare. Otherwise build one design.
 - Default to 3 options. There is no upper limit.
 - "More" (same round, same axis) adds options with the next letters. Never drop, rename or reorder existing options unless asked.
 - Within a round, letters are permanent: "go with D" always means the same option. A removed letter is never reused in that round.
