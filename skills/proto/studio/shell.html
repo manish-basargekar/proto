@@ -19,61 +19,93 @@
   <script>window.__protoStudio = {{STATE}};</script>
 </head>
 <body>
-  <!-- Two modes, one layout. Prototype: the prototype fills the window (or a frame: View, or F), DialKit top right with Share and Tune. Draw: Excalidraw fills the window. The dock (movable) is in both; its middle changes with the mode. -->
+  <!-- Two modes, one layout. Both: one bar at the bottom (gallery, Prototype / Draw, what you're on). Prototype: the prototype fills the window (or a frame); proto's panel top right (View, then DialKit's Share and Tune); the bottom bar holds only the options (proto-studio v22 B, changed). Draw: Excalidraw fills the window; the bottom bar holds the sketch's tools. -->
   <main class="stage" id="stage">
     <div class="wrap" id="wrap"><iframe id="frame" title="{{TITLE}}"></iframe></div>
   </main>
 
   <div class="chrome" id="chrome">
+    <!-- The bottom bar, the studio's one toolbar. Prototype: the gallery, Prototype / Draw, the version you're on (versions and sketches), the options, Replay.
+         Draw: the same, with the sketch you're on (rename, new, saved ones), Mark up prototype and Copy image. Three options show, the rest are behind "+N more" (a popover). Drags by its grip. -->
     <div class="dock" id="dock" role="toolbar" aria-label="proto">
-      <button class="handle" id="handle" title="Drag to move · double-click to put it back" aria-label="Move the dock"><i data-icon="grip-vertical"></i></button>
-      <a class="dbtn icon" href="/" title="All prototypes" data-full><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5.5" y="5.5" width="7" height="7" rx="1.5"/></svg><span class="sr">All prototypes</span></a>
-      <button class="dbtn where" id="where" popovertarget="versions" title="Versions and sketches">
-        <span class="where-title">{{TITLE}}</span><span class="where-at" id="where-at"></span><i data-icon="chevron-down" class="chev"></i>
-      </button>
-      <div class="modes" role="tablist" aria-label="Mode" data-full>
-        <span class="thumb" id="mode-thumb" aria-hidden="true"></span>
-        <button role="tab" id="mode-proto" aria-selected="true" title="Prototype (Shift D)"><i data-icon="mouse-pointer-2"></i>Prototype</button>
-        <button role="tab" id="mode-draw" aria-selected="false" title="Draw (Shift D)"><i data-icon="pen-line"></i>Draw</button>
+      <div class="dock-lead">
+        <button class="handle" id="dock-handle" title="Drag to move · double-click to put it back" aria-label="Move the bar"><i data-icon="grip-vertical"></i></button>
+        <a class="dbtn icon" href="/" title="All prototypes"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5.5" y="5.5" width="7" height="7" rx="1.5"/></svg><span class="sr">All prototypes</span></a>
+        <div class="modes" role="tablist" aria-label="Mode">
+          <span class="thumb" id="mode-thumb" aria-hidden="true"></span>
+          <button role="tab" id="mode-proto" aria-selected="true" title="Prototype (Shift D)" aria-label="Prototype"><i data-icon="mouse-pointer-2"></i><span>Prototype</span></button>
+          <button role="tab" id="mode-draw" aria-selected="false" title="Draw (Shift D)" aria-label="Draw"><i data-icon="pen-line"></i><span>Draw</span></button>
+        </div>
       </div>
-      <!-- Prototype tools -->
-      <div class="group" data-for="proto" data-full>
+      <div class="group" data-for="proto">
+        <span class="vr"></span>
+        <button class="dbtn where" id="where" popovertarget="versions" title="{{TITLE}}: versions and sketches">
+          <span class="where-at" id="where-at"></span><i data-icon="chevron-down" class="chev"></i>
+        </button>
         <span class="vr" data-opts></span>
-        <div class="tabs" id="tabs" data-opts></div>
-        <span class="vr"></span>
-        <button class="dbtn" popovertarget="m-view">View<i data-icon="chevron-down" class="chev"></i></button>
       </div>
-      <!-- Draw tools -->
-      <div class="group" data-for="draw" data-full>
+      <div class="group shelf" id="tabs" data-for="proto" data-opts role="group" aria-label="Options"></div>
+      <button class="dbtn icon" id="replay" title="Replay (R)" aria-label="Replay" data-for="proto"><i data-icon="rotate-ccw"></i></button>
+      <div class="group" data-for="draw">
         <span class="vr"></span>
-        <input class="name" id="sketch-name" aria-label="Sketch name" spellcheck="false">
-        <button class="dbtn" id="sketch-shot" title="Add a screenshot of the prototype as you last saw it">Add screenshot</button>
-        <button class="dbtn" id="sketch-copy" title="Copy as an image, to paste into any chat">Copy image</button>
-        <button class="dbtn solid" id="sketch-save" title="Save (⌘S)">Save</button>
+        <!-- The sketch: its name and whether it's saved; the menu renames it, starts a new one, opens a saved one. Sketches save themselves. -->
+        <button class="dbtn sk-btn" id="sketch-btn" popovertarget="sketch-menu" title="Rename, start a new sketch, or open a saved one">
+          <span class="sk-title" id="sketch-title">sketch-1</span><span class="sk-status" id="sketch-status"></span><i data-icon="chevron-down" class="chev"></i>
+        </button>
+        <button class="dbtn" id="sketch-shot"><i data-icon="image-plus"></i>Mark up prototype</button>
+        <button class="dbtn" id="sketch-copy" title="Copy as an image, to paste into any chat"><i data-icon="copy"></i>Copy image</button>
       </div>
-      <span class="vr" data-full></span>
-      <button class="dbtn icon" popovertarget="m-settings" title="Settings" data-full><i data-icon="settings"></i><span class="sr">Settings</span></button>
-      <button class="dbtn icon" id="collapse" title="Collapse the dock" aria-label="Collapse the dock" aria-expanded="true"><i data-icon="chevron-left"></i></button>
     </div>
-    <!-- proto's panel: DialKit (Share, then Tune) inside a bar proto controls. Collapses to one round bar; drag by the grip. -->
+    <!-- proto's panel: View, then DialKit (Share, then Tune), inside a bar proto controls. Collapses to one round bar; drag by the grip. -->
     <div class="kit" id="kit" aria-label="proto panel">
       <div class="kit-bar">
         <button class="handle" id="kit-handle" title="Drag to move · double-click to put it back" aria-label="Move the panel"><i data-icon="grip-vertical"></i></button>
         <span class="kit-title">proto</span>
         <span class="kit-sum" id="kit-sum">Share</span>
-        <button class="dbtn icon" id="kit-collapse" title="Collapse" aria-label="Collapse the panel" aria-expanded="true"><i data-icon="chevron-up"></i></button>
+        <button class="dbtn icon kit-toggle" id="kit-collapse" title="Collapse" aria-label="Collapse the panel" aria-expanded="true"><i data-icon="chevron-up"></i></button>
       </div>
-      <div class="kit-body" id="kit-body"></div>
+      <div class="kit-body">
+        <!-- View: how the prototype is shown, and the studio's own settings; then DialKit (Share, Tune) -->
+        <div class="kit-view" aria-label="View">
+          <div class="kit-head">View</div>
+          <div class="field"><span>Show as</span><div class="seg" role="group" aria-label="Show as"><button data-size="full">Full</button><button data-size="desktop">Desktop</button><button data-size="tablet">Tablet</button><button data-size="phone">Phone</button></div></div>
+          <div class="field" id="f-theme" hidden><span>Theme</span><div class="seg" role="group" aria-label="Theme" id="themes"></div></div>
+          <div class="field" id="f-data" hidden><span>Data</span><div class="seg" role="group" aria-label="Data"><button data-set="demo">Demo</button><button data-set="worst">Worst case</button></div></div>
+          <div class="field"><span>Motion</span><div class="seg" role="group" aria-label="Motion speed"><button data-speed="1">1×</button><button data-speed="0.25">¼×</button><button data-speed="0.1">0.1×</button></div></div>
+          <div class="rule"></div>
+          <div class="field"><span>Appearance</span><div class="seg" role="group" aria-label="Appearance"><button data-ui-set="dark">Dark</button><button data-ui-set="light">Light</button></div></div>
+          <button class="row" popovertarget="m-keys"><span>Keyboard shortcuts</span><i data-icon="chevron-right" class="chev"></i></button>
+        </div>
+        <div id="kit-body"></div>
+      </div>
     </div>
   </div>
 
   <!-- Popovers (native) -->
   <div class="pop" popover id="versions" aria-label="Versions and sketches">
-    <div class="pop-head"><span>Versions</span><button class="link" id="copy-address">Copy address</button></div>
+    <div class="pop-head"><span class="pop-title">{{TITLE}}</span><button class="link" id="copy-address">Copy address</button></div>
     <div class="pop-scroll"><ul class="list" id="vlist"></ul></div>
     <div class="rule" id="sketches-rule" hidden></div>
     <div class="pop-head" id="sketches-head" hidden><span>Sketches</span></div>
     <ul class="list" id="slist"></ul>
+  </div>
+
+  <div class="pop" popover id="more-options" aria-label="More options">
+    <div class="pop-head"><span id="more-head">More options</span></div>
+    <div class="pop-scroll"><ul class="list" id="more-list"></ul></div>
+  </div>
+
+  <div class="pop" popover id="sketch-menu" aria-label="Sketch">
+    <div class="field"><span>Name</span><input class="name" id="sketch-name" aria-label="Sketch name" spellcheck="false" autocomplete="off"></div>
+    <div class="rule"></div>
+    <ul class="list">
+      <li><button id="sketch-new"><i data-icon="plus"></i><span class="lab">New sketch</span></button></li>
+      <li><button id="sketch-new-markup"><i data-icon="image-plus"></i><span class="lab" id="sketch-new-markup-lab">New mark-up</span></button></li>
+    </ul>
+    <div class="rule" id="sk-rule" hidden></div>
+    <div class="pop-head" id="sk-head" hidden><span>Saved sketches</span></div>
+    <div class="pop-scroll"><ul class="list" id="sk-list"></ul></div>
+    <p class="pop-note" id="sk-note"></p>
   </div>
 
   <div class="pop" popover id="shared" aria-label="Share link">
@@ -82,17 +114,7 @@
     <p class="pop-note">Anyone with the link can open it.</p>
   </div>
 
-  <div class="pop" popover id="m-view" aria-label="View">
-    <div class="field"><span>Show as</span><div class="seg" role="group" aria-label="Show as"><button data-size="full">Full screen</button><button data-size="desktop">Desktop</button><button data-size="tablet">Tablet</button><button data-size="phone">Phone</button></div></div>
-    <div class="field" id="f-theme" hidden><span>Theme</span><div class="seg" role="group" aria-label="Theme" id="themes"></div></div>
-    <div class="field" id="f-data" hidden><span>Data</span><div class="seg" role="group" aria-label="Data"><button data-set="demo">Demo</button><button data-set="worst">Worst case</button></div></div>
-    <div class="field"><span>Motion</span><div class="seg" role="group" aria-label="Motion speed"><button data-speed="1">1×</button><button data-speed="0.25">¼×</button><button data-speed="0.1">0.1×</button></div></div>
-  </div>
-
-
-  <div class="pop" popover id="m-settings" aria-label="Settings">
-    <div class="field"><span>Appearance</span><div class="seg" role="group" aria-label="Appearance"><button data-ui-set="dark">Dark</button><button data-ui-set="light">Light</button></div></div>
-    <div class="rule"></div>
+  <div class="pop" popover id="m-keys" aria-label="Keyboard shortcuts">
     <div class="pop-head"><span>Keyboard</span></div>
     <div class="keyrow"><span>Previous · next option</span><span class="keys"><kbd class="key"><i data-icon="arrow-left"></i></kbd><kbd class="key"><i data-icon="arrow-right"></i></kbd></span></div>
     <div class="keyrow"><span>Go to an option</span><span class="keys"><kbd class="key">1</kbd><span class="to">–</span><kbd class="key">9</kbd></span></div>

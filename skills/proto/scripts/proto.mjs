@@ -501,6 +501,9 @@ async function startServer(ws, port) {
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, name + ".excalidraw"), JSON.stringify({ ...body.scene, proto: { address: body.address || null, saved: new Date().toISOString() } }));
         if (body.png) fs.writeFileSync(path.join(dir, name + ".png"), Buffer.from(String(body.png).replace(/^data:image\/png;base64,/, ""), "base64"));
+        // Renamed: the sketch now lives under its new name only.
+        const from = String(body.from || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
+        if (from && from !== name) for (const ext of [".excalidraw", ".png"]) fs.rmSync(path.join(dir, from + ext), { force: true });
         return send(200, JSON.stringify({ name }), TYPES[".json"]);
       }
       m = p.match(/^\/__proto\/api\/sketches\/([a-z0-9-]+)$/);

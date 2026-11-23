@@ -1,8 +1,10 @@
 /* proto studio · Mono (chosen in proto-studio v9 E).
    The prototype fills the window (or sits in a square frame: View → Desktop,
-   Tablet, Phone; F switches). Floating on top: Share and DialKit top right, the
-   dock at the bottom.
-   Spacing is a 4px grid: dock 44px tall (6px padding around 32px controls;
+   Tablet, Phone). Floating on top: proto's panel top right (View, then DialKit's
+   Share and Tune), and one bar at the bottom: the gallery, Prototype / Draw, the
+   version you're on, the options (3, then "+N more" in a popover)
+   and Replay; in Draw, the sketch you're on and its tools. The bar and the panel drag.
+   Spacing is a 4px grid: bars 44px tall (6px padding around 32px controls;
    its edge is a shadow ring, not a border); text buttons pad 12px; icon buttons are 32px circles; icon→label 6px;
    separators 1×16px with 6px each side. Popovers: 12px corners, 32px rows.
    Type: Inter 13/500 for controls, IBM Plex Mono 12 (400; option letters 500) for addresses, versions and keys.
@@ -50,7 +52,7 @@ button{all:unset;box-sizing:border-box;cursor:pointer}
 svg{flex:none;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 kbd{font:400 12px/1 var(--s-mono);color:var(--s-muted)}
-#m-settings{width:320px}
+#m-keys{width:320px}
 /* Icons: Lucide at a 1.5 stroke, 16px (14px for chevrons and the mode switch) */
 .i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .i.chev{width:14px;height:14px;color:var(--s-faint)}
@@ -58,7 +60,9 @@ kbd{font:400 12px/1 var(--s-mono);color:var(--s-muted)}
 /* The prototype: full screen, or a square-cornered frame */
 .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 .wrap{width:100%;height:100%}
-.wrap.framed{box-shadow:var(--s-frame-shadow);transform:translateY(-12px)}
+.wrap.framed{box-shadow:var(--s-frame-shadow)}
+/* A frame sits between the top bars and the bottom bar, however tall that is (--s-below, set by shell.js) */
+body[data-framed] .stage{padding:72px 24px var(--s-below,96px)}
 iframe{display:block;width:100%;height:100%;border:0;background:#ffffff}
 
 /* Hiding: H keeps only the dock, Shift+H hides everything */
@@ -71,36 +75,60 @@ body[data-chrome="none"] .chrome{display:none}
 .dbtn svg:not(.i){width:16px;height:16px;fill:currentColor}
 .dbtn.icon{width:32px;padding:0;justify-content:center}
 .dbtn.solid{background:var(--s-solid);color:var(--s-solid-text)}
-.dbtn[aria-expanded="true"]:not(#collapse):not(#kit-collapse){background:var(--s-active)}
+.dbtn[aria-expanded="true"]:not(.kit-toggle){background:var(--s-active)}
 @media (hover:hover){.dbtn:hover{background:var(--s-hover)}.dbtn.solid:hover{background:var(--s-solid);opacity:.88}}
 .dbtn:active{transform:scale(.97)}
 
 
-/* The dock: a full pill */
-.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:6px;max-width:calc(100vw - 32px);
-  background:var(--s-panel);border-radius:999px;box-shadow:var(--s-shadow)}
-.dock.moved{transform:none}
-.dock.dragging{cursor:grabbing;user-select:none}
 .handle{width:20px;height:32px;display:grid;place-items:center;color:var(--s-faint);cursor:grab;border-radius:999px;touch-action:none;margin-left:2px}
 .handle .i{width:16px;height:16px}
 @media (hover:hover){.handle:hover{color:var(--s-muted)}}
-.dock.dragging .handle{cursor:grabbing}
-.where{max-width:300px;gap:8px}
-.where-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.where-at{font:400 12px/1 var(--s-mono);color:var(--s-muted)}
+.where{max-width:300px;gap:8px;min-width:0}
+.where-at{font:500 12px/1 var(--s-mono);color:var(--s-text);white-space:nowrap}
+.pop-title{color:var(--s-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .where .chev{margin-left:-2px}
 .vr{width:1px;height:16px;background:var(--s-border-strong);margin:0 6px;flex:none}
-.tabs{display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
-.tabs::-webkit-scrollbar{display:none}
+/* The bottom bar: the gallery, Prototype / Draw, the version, then the options (or in Draw the sketch and its tools).
+   3 options, then "+N more"; 960px wide at most. One row is a pill; more rows get 16px corners. */
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:6px;width:max-content;max-width:min(960px,calc(100vw - 32px));
+  background:var(--s-panel);border-radius:999px;box-shadow:var(--s-shadow)}
+.dock.moved{transform:none}
+.dock.dragging{cursor:grabbing;user-select:none}
+.dock.dragging .handle{cursor:grabbing}
+.dock[data-rows]{border-radius:16px}
+.dock-lead{display:flex;align-items:center;gap:2px;flex:none}
+.dock .group[data-for="proto"]:not(.shelf){flex:none;min-width:0}
+.dock .modes{margin:0 0 0 2px}
+/* Slim: the switch is icons only (names in tooltips), so the options get the room */
+.dock .modes button span{display:none}
+.dock .modes button{padding:0 9px}
+.dock[data-no-options] [data-opts]{display:none}
+.shelf{flex:0 1 auto;min-width:0;justify-content:center}
+.shelf .tab{flex:none}
+.shelf .tab:not([aria-current="true"]){flex:0 1 auto;min-width:56px}
+.group[data-for="draw"]{flex-wrap:wrap;justify-content:center}
+/* Draw: the sketch's name with its save state, then Mark up prototype and Copy image */
+.sk-btn{max-width:240px;gap:8px}
+.sk-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sk-status{font:400 12px/1 var(--s-mono);color:var(--s-muted)}
+.sk-status:empty{display:none}
+#sketch-menu{width:320px}
+#sketch-menu .name{width:184px;height:28px;padding:0 10px;border:0;border-radius:8px;background:var(--s-hover);font-size:12px}
+#sketch-menu .name:focus-visible{outline:2px solid var(--s-focus);outline-offset:0}
+#sketch-menu .list .i{color:var(--s-muted)}
+.tab .n{max-width:200px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.more-opts{flex:none}
+/* "+N more": the options past the first 3, in a popover */
+.more-opts{gap:4px;color:var(--s-muted)}
+@media (hover:hover){.more-opts:hover{color:var(--s-text)}}
+#more-options{width:300px}
+#more-options .vn{width:20px;color:var(--s-faint)}
+#more-options .dot{width:5px;height:5px;border-radius:50%;background:var(--s-pick);flex:none}
 .tab .k{font:500 12px/1 var(--s-mono);color:var(--s-faint)}
 .tab[aria-current="true"]{background:var(--s-solid);color:var(--s-solid-text)}
 .tab[aria-current="true"] .k{color:var(--s-solid-text);opacity:.55}
 .tab .dot{width:5px;height:5px;border-radius:50%;background:var(--s-pick)}
 @media (hover:hover){.tab[aria-current="true"]:hover{background:var(--s-solid)}}
-#collapse{color:var(--s-muted)}
-.dock[data-collapsed] [data-full]{display:none}
-.dock[data-collapsed] #collapse svg{transform:rotate(180deg)}
-.dock[data-no-options] [data-opts]{display:none}
 
 /* Popovers */
 .pop{position:fixed;inset:auto;margin:0;min-width:248px;max-width:calc(100vw - 16px);padding:6px;border:0;border-radius:12px;
@@ -157,44 +185,56 @@ html[data-ui] .dialkit-panel-inner{border-radius:12px}
 .modes button[aria-selected="true"]{color:var(--s-solid-text)}
 @media (hover:hover){.modes button:not([aria-selected="true"]):hover{color:var(--s-text)}}
 .group{display:flex;align-items:center;gap:2px;min-width:0}
-body:not([data-mode="draw"]) .group[data-for="draw"],body[data-mode="draw"] .group[data-for="proto"]{display:none}
+body:not([data-mode="draw"]) [data-for="draw"],body[data-mode="draw"] [data-for="proto"]{display:none}
 .name{font:500 13px/1 var(--s-font);color:var(--s-text);height:32px;width:150px;padding:0 12px;border:1px solid var(--s-border);border-radius:999px;background:transparent;outline:none}
 .name:focus-visible{border-color:var(--s-border-strong)}
 
 
 /* proto's panel: DialKit (Share, then Tune) in a bar proto controls.
-   Expanded: 12px panel. Collapsed: one round bar, 44px tall like the dock. */
+   Expanded: 12px panel. Collapsed: one round bar, 44px tall like the nav. */
 .kit{position:fixed;top:16px;right:16px;z-index:20;width:300px;max-height:calc(100dvh - 96px);display:flex;flex-direction:column;
   background:var(--s-panel);border-radius:12px;box-shadow:var(--s-shadow);overflow:hidden}
 .kit.moved{right:auto}
 .kit-bar{display:flex;align-items:center;gap:6px;height:44px;padding:0 5px 0 4px;flex:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 .kit-bar .handle{cursor:grab}
-@media (hover:hover){.kit-bar:hover #kit-collapse{background:var(--s-hover)}}
+@media (hover:hover){.kit-bar:hover .kit-toggle{background:var(--s-hover)}}
 .kit-title{font-weight:600}
 .kit-sum{font:400 12px/1 var(--s-mono);color:var(--s-muted);margin-left:auto;display:none}
-.kit #kit-collapse{margin-left:auto;color:var(--s-muted)}
+.kit .kit-toggle{margin-left:auto;color:var(--s-muted)}
 .kit-body{overflow:auto;border-top:1px solid var(--s-border);padding:0 0 4px}
-.kit[data-collapsed]{border-radius:999px}
+.kit[data-collapsed]{border-radius:999px;width:auto}
 .kit[data-collapsed] .kit-body{display:none}
 .kit[data-collapsed] .kit-sum{display:block}
-.kit[data-collapsed] #kit-collapse{margin-left:0}
-.kit[data-collapsed] #kit-collapse svg{transform:rotate(180deg)}
+.kit[data-collapsed] .kit-toggle{margin-left:0}
+.kit[data-collapsed] .kit-toggle svg{transform:rotate(180deg)}
 .kit.dragging{user-select:none}
 body[data-mode="draw"] .kit{display:none}
+/* View, at the top of proto's panel; fields stack, label over control; DialKit (Share, Tune) follows */
+.kit-view{padding:6px 6px 6px;border-bottom:1px solid var(--s-border)}
+.kit-head{height:28px;display:flex;align-items:center;padding:0 6px;font-weight:600}
+.kit-view .field{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;height:auto;padding:6px}
+.kit-view .field>span{font-size:12px}
+.kit-view .seg button{flex:1;justify-content:center;padding:0 6px}
+.kit-view .rule{margin:6px 2px}
+.row{display:flex;align-items:center;justify-content:space-between;width:100%;height:32px;padding:0 6px;border-radius:8px;color:var(--s-muted);font-weight:400}
+@media (hover:hover){.row:hover{background:var(--s-hover);color:var(--s-text)}}
+.row[aria-expanded="true"]{background:var(--s-active);color:var(--s-text)}
 /* DialKit inside it: its own controls; proto's bar is the header */
 .kit .dialkit-panel-inner{background:transparent;border:0;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:10px 12px}
 .kit .dialkit-folder-root > .dialkit-panel-header{display:none}
 /* No preset menu (V1) or copy button: proto saves Tune values for the AI itself (proto tune), and its versions are the only versions */
 .kit .dialkit-panel-section-toolbar-clip,.kit .dialkit-panel-toolbar{display:none}
 
-/* Draw: Excalidraw fills the window, under the dock */
+/* Draw: Excalidraw fills the window, under the bottom bar */
 .sketch{position:fixed;inset:0;z-index:15;background:var(--s-panel);transform-origin:50% 60%}
 .stage{transform-origin:50% 45%}
 .sketch-canvas{position:absolute;inset:0}
 .sketch-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--s-muted)}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:720px){.where{max-width:40vw}}
+/* Phone: the bar's first row is the gallery, the switch and what you're on; options or sketch tools wrap below */
+@media (max-width:720px){.dock{flex-wrap:wrap;justify-content:center}.dock .group[data-for="proto"]:not(.shelf){flex:1 1 0}.dock .group[data-for="proto"] .vr[data-opts]{display:none}.shelf{order:2}.shelf .tab:not([aria-current="true"]) .n{display:none}.shelf .tab:not([aria-current="true"]){min-width:0;flex:none}.shelf,.group[data-for="draw"]{flex-basis:100%}.group[data-for="draw"]>.vr{display:none}.where{flex:1 1 auto;max-width:none}.modes button span{display:none}.modes button{padding:0 8px}
+  .kit{width:calc(100vw - 32px)}.kit[data-collapsed]{width:auto}}
 #versions{width:340px}
 
 #shared{width:300px}

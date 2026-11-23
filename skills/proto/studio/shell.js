@@ -1,7 +1,7 @@
-// proto studio. The prototype fills the window (or a frame: F). Floating on top:
-// Share and DialKit's own Tune panel top right; the dock (movable, collapsible) with
-// where you are, the options, View, Draw and settings. Talks to the frame's
-// window.proto (runtime/runtime.js).
+// proto studio. The prototype fills the window (or a frame). Floating on top: proto's
+// panel top right (View, then DialKit's Share and Tune), and one bar at the bottom: the
+// gallery, Prototype / Draw, the version you're on, the options and Replay (in Draw,
+// the sketch you're on and its tools). The panel and the bar drag. Talks to the frame's window.proto (runtime/runtime.js).
 (() => {
 const S = window.__protoStudio;
 const $ = (id) => document.getElementById(id);
@@ -39,7 +39,8 @@ const closePops = () => { for (const p of document.querySelectorAll("[popover]")
 // ---------- where you are, versions ----------
 function syncChrome() {
   const v = shownVersion();
-  $("where-at").textContent = [v || (info.unsaved && !S.version ? "unsaved" : ""), S.option].filter(Boolean).join(" · ");
+  // Just the version: the option is the highlighted tab beside it, the prototype's name heads the menu.
+  $("where-at").textContent = v || (info.unsaved && !S.version ? "Unsaved" : "Not saved");
   history.replaceState(null, "", pageUrl());
   for (const b of document.querySelectorAll("#vlist button")) b.setAttribute("aria-current", String(b.dataset.v === (S.version || (info.unsaved ? "now" : (info.versions[0] || {}).version))));
 }
@@ -77,38 +78,65 @@ const copy = async (text, msg) => { try { await navigator.clipboard.writeText(te
 $("copy-address").addEventListener("click", () => copy(address(), "Copied: " + address()));
 
 // ---------- options ----------
+// The bar shows 3 options, then "+N more" with the rest in a popover. The current option is always one of the 3
+// (it takes the third place when it's among the rest). Up to 4 options all show.
+const SHOWN = 3;
 function renderTabs() {
   const p = proto(); const tabs = $("tabs");
   const opts = (p && p.options) || [];
   if (opts.length < 2) { dock.setAttribute("data-no-options", ""); return; }
   dock.removeAttribute("data-no-options");
-  tabs.replaceChildren();
-  opts.forEach((o, i) => {
-    const b = document.createElement("button");
+  const cur = Math.max(0, opts.findIndex((o) => o.key === p.option));
+  let shown = opts.map((o, i) => i);
+  if (opts.length > SHOWN + 1) shown = cur < SHOWN ? [0, 1, 2] : [0, 1, cur];
+  const rest = opts.map((o, i) => i).filter((i) => !shown.includes(i));
+  const tip = (o, i) => [`${o.key} · ${o.name}${o.pick ? " (my pick)" : ""}`, o.note, i < 9 ? `Key ${i + 1}` : ""].filter(Boolean).join("\n");
+  tabs.replaceChildren(...shown.map((i) => {
+    const o = opts[i], b = document.createElement("button");
     b.className = "dbtn tab";
     b.innerHTML = '<span class="k"></span><span class="n"></span>';
     b.querySelector(".k").textContent = o.key; b.querySelector(".n").textContent = o.name;
     if (o.pick) b.insertAdjacentHTML("beforeend", '<span class="dot" title="My pick"></span>');
-    b.title = [`${o.key} · ${o.name}${o.pick ? " (my pick)" : ""}`, o.note, i < 9 ? `Key ${i + 1}` : ""].filter(Boolean).join("\n");
-    b.setAttribute("aria-current", String(o.key === p.option));
+    b.title = tip(o, i);
+    b.setAttribute("aria-current", String(i === cur));
     b.addEventListener("click", () => p.select(o.key));
-    tabs.append(b);
-  });
-  const r = document.createElement("button");
-  r.className = "dbtn icon"; r.title = "Replay (R)"; r.setAttribute("aria-label", "Replay");
-  r.innerHTML = window.protoIcons.svg("rotate-ccw");
-  r.addEventListener("click", () => p.replay());
-  tabs.append(r);
+    return b;
+  }));
+  if (!rest.length) return;
+  const more = document.createElement("button");
+  more.className = "dbtn more-opts";
+  more.setAttribute("popovertarget", "more-options");
+  more.setAttribute("aria-expanded", String($("more-options").matches(":popover-open")));
+  more.title = `${rest.length} more options`;
+  more.innerHTML = `<span></span>${window.protoIcons.svg("chevron-down", "chev")}`;
+  more.firstChild.textContent = `+${rest.length} more`;
+  tabs.append(more);
+  $("more-list").replaceChildren(...rest.map((i) => {
+    const o = opts[i], li = document.createElement("li"), b = document.createElement("button");
+    b.innerHTML = '<span class="vn"></span><span class="lab"></span><span class="when"></span>';
+    b.children[0].textContent = o.key; b.children[1].textContent = o.name; b.children[2].textContent = i < 9 ? String(i + 1) : "";
+    if (o.pick) b.children[1].insertAdjacentHTML("afterend", '<span class="dot" title="My pick"></span>');
+    b.title = tip(o, i);
+    b.addEventListener("click", () => { p.select(o.key); try { $("more-options").hidePopover(); } catch {} });
+    li.append(b); return li;
+  }));
+  $("more-head").textContent = `${rest.length} more options`;
 }
+$("replay").addEventListener("click", () => { const p = proto(); if (p) p.replay(); });
 
 // ---------- view ----------
-// Full screen, or a square frame at the real size, shrunk to fit between the top controls and the dock.
+// Full screen, or a square frame at the real size, shrunk to fit between the top bars and the bottom bar.
 function applySize() {
   press("[data-size]", (b) => b.dataset.size === size);
   const dims = SIZES[size];
   wrap.classList.toggle("framed", !!dims);
+  document.body.toggleAttribute("data-framed", !!dims);
+  kitSum();
   if (dims) {
-    const availW = innerWidth - 48, availH = innerHeight - 72 - 96;
+    const r = dock.getBoundingClientRect();
+    const below = dock.classList.contains("moved") || S.mode === "draw" ? 72 : Math.max(72, Math.round(innerHeight - r.top + 24));
+    document.body.style.setProperty("--s-below", below + "px");
+    const availW = innerWidth - 48, availH = innerHeight - 72 - below;
     const w = Math.max(240, Math.min(dims[0], availW, availH * dims[0] / dims[1]));
     wrap.style.width = Math.round(w) + "px"; wrap.style.height = Math.round(w * dims[1] / dims[0]) + "px";
     LS("framed", size);
@@ -118,6 +146,9 @@ function applySize() {
   LS("size", size);
 }
 addEventListener("resize", () => { if (SIZES[size]) applySize(); });
+// The shelf grows and shrinks with the options; keep the frame clear of it.
+// The bottom bar grows and shrinks with the options: one row is a pill, more rows get 16px corners; keep the frame clear of it.
+new ResizeObserver(() => { dock.toggleAttribute("data-rows", dock.offsetHeight > 50); if (SIZES[size]) applySize(); }).observe(dock);
 const toggleFrame = () => { size = size === "full" ? (SIZES[LS("framed")] ? LS("framed") : "desktop") : "full"; applySize(); };
 for (const b of document.querySelectorAll("[data-size]")) b.addEventListener("click", () => { size = b.dataset.size; applySize(); });
 function setSpeed(v) { speed = v; const p = proto(); if (p) p.speed(speed); press("[data-speed]", (b) => +b.dataset.speed === speed); }
@@ -212,7 +243,7 @@ function setupTune() {
     kit.subscribe(() => applyTune(), false);
   }
   for (const [section, d] of dials) if (!(section in cfg)) { d.kit.destroy(); dials.delete(section); }
-  $("kit-sum").textContent = dials.size ? "Share · Tune" : "Share";
+  kitSum();
   applyTune();
 }
 // The panel collapses to one round bar (T, or its chevron) and drags by its grip.
@@ -223,13 +254,16 @@ function setKit(collapsed) {
   b.setAttribute("aria-expanded", String(!collapsed));
   b.title = collapsed ? "Expand" : "Collapse";
   b.setAttribute("aria-label", collapsed ? "Expand the panel" : "Collapse the panel");
-  $("kit-sum").textContent = dials.size ? "Share · Tune" : "Share";
+  kitSum();
   LS("kit", collapsed ? "0" : "1");
   if (kit.classList.contains("moved")) { const r = kit.getBoundingClientRect(); placeEl(kit, { x: r.left, y: r.top }); }
 }
+// Collapsed, the bar says what's inside: the view size, Share, and Tune when the prototype has values to tune.
+function kitSum() { $("kit-sum").textContent = [{ full: "Full", desktop: "Desktop", tablet: "Tablet", phone: "Phone" }[size], "Share", dials.size ? "Tune" : ""].filter(Boolean).join(" · "); }
 const toggleTune = () => setKit(!$("kit").hasAttribute("data-collapsed"));
 // The whole bar collapses and expands the panel; the grip only drags.
-document.querySelector(".kit-bar").addEventListener("click", (e) => { if (!e.target.closest("#kit-handle")) toggleTune(); });
+$("kit").querySelector(".kit-bar").addEventListener("click", (e) => { if (!e.target.closest("#kit-handle")) toggleTune(); });
+
 
 // ---------- appearance (proto's own UI) ----------
 function setUi(mode) {
@@ -240,15 +274,14 @@ function setUi(mode) {
 for (const b of document.querySelectorAll("[data-ui-set]")) b.addEventListener("click", () => setUi(b.dataset.uiSet));
 press("[data-ui-set]", (b) => b.dataset.uiSet === (document.documentElement.dataset.ui || "dark"));
 
-// ---------- the dock: drag to move, collapse ----------
-// Drag by a grip (pointer or arrow keys); double-click puts it back. Used by the dock and the panel.
+// ---------- the bottom bar and the panel: drag to move ----------
+// Drag by a grip (pointer or arrow keys); double-click puts it back.
 function placeEl(el, pos) {
   if (!pos) { el.classList.remove("moved"); el.style.left = el.style.top = el.style.bottom = el.style.right = ""; return; }
   const r = el.getBoundingClientRect();
   const x = Math.min(Math.max(8, pos.x), innerWidth - r.width - 8), y = Math.min(Math.max(8, pos.y), innerHeight - r.height - 8);
   el.classList.add("moved"); el.style.left = x + "px"; el.style.top = y + "px"; el.style.bottom = "auto"; el.style.right = "auto";
 }
-const placeDock = (pos) => placeEl(dock, pos);
 function makeDraggable(el, grip, key) {
   const save = () => { const r = el.getBoundingClientRect(); LS(key, JSON.stringify({ x: r.left, y: r.top })); };
   let start = null;
@@ -271,20 +304,8 @@ function makeDraggable(el, grip, key) {
   try { const saved = JSON.parse(LS(key) || "null"); if (saved) requestAnimationFrame(() => placeEl(el, saved)); } catch {}
   addEventListener("resize", () => { if (el.classList.contains("moved")) { const r = el.getBoundingClientRect(); placeEl(el, { x: r.left, y: r.top }); } });
 }
-makeDraggable(dock, $("handle"), "dock");
+makeDraggable(dock, $("dock-handle"), "dockpos");
 makeDraggable($("kit"), $("kit-handle"), "kitpos");
-function setCollapsed(on) {
-  dock.toggleAttribute("data-collapsed", on);
-  const c = $("collapse");
-  c.setAttribute("aria-expanded", String(!on));
-  c.title = on ? "Expand the dock" : "Collapse the dock";
-  c.setAttribute("aria-label", c.title);
-  LS("collapsed", on ? "1" : "0");
-  if (dock.classList.contains("moved")) { const r = dock.getBoundingClientRect(); placeDock({ x: r.left, y: r.top }); }
-  if (!on && typeof placeThumb === "function") requestAnimationFrame(() => placeThumb(false));
-}
-$("collapse").addEventListener("click", () => setCollapsed(!dock.hasAttribute("data-collapsed")));
-setCollapsed(LS("collapsed") === "1");
 
 // ---------- hide controls: H keeps only the dock, Shift+H hides everything ----------
 function setChrome(mode) {
@@ -296,10 +317,11 @@ const toggleChrome = (mode) => setChrome(document.body.dataset.chrome === mode ?
 $("show-chrome").addEventListener("click", () => setChrome("all"));
 setChrome("all");
 
-// ---------- modes: Prototype and Draw share the layout; the dock's middle changes ----------
+// ---------- modes: Prototype and Draw share the layout; the bottom bar's contents change ----------
 S.mode = "proto";
 document.body.dataset.mode = "proto";
-// Depth (proto-studio v11 A): the prototype recedes, the canvas comes forward; the thumb slides; the dock reshapes.
+// Depth (proto-studio v11 A): the prototype recedes, the canvas comes forward; the thumb slides; the bar's new tools fade in.
+// The bar itself takes its new size at once: animating its width would re-wrap the options on every frame.
 const EASE_OUT = "cubic-bezier(.23,1,.32,1)";
 function placeThumb(animate = true) {
   const thumb = $("mode-thumb"), on = $(S.mode === "draw" ? "mode-draw" : "mode-proto");
@@ -316,18 +338,13 @@ async function setMode(mode) {
   closePops();
   switching = true;
   const toDraw = mode === "draw", stage = $("stage"), canvas = $("sketch");
-  const w0 = dock.getBoundingClientRect().width;
   document.body.dataset.mode = mode; S.mode = mode;
   $("mode-proto").setAttribute("aria-selected", String(!toDraw));
   $("mode-draw").setAttribute("aria-selected", String(toDraw));
   placeThumb();
-  const w1 = dock.getBoundingClientRect().width;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce) { canvas.hidden = !toDraw; switching = false; return; }
-  dock.style.overflow = "hidden";
-  dock.animate([{ width: w0 + "px" }, { width: w1 + "px" }], { duration: 280, easing: EASE_OUT }).finished.then(() => (dock.style.overflow = ""), () => (dock.style.overflow = ""));
-  const tools = dock.querySelector(`.group[data-for="${mode}"]`);
-  if (tools) tools.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 80, easing: "ease", fill: "backwards" });
+  for (const el of dock.querySelectorAll(`[data-for="${mode}"]`)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 60, easing: "ease", fill: "backwards" });
   let anims;
   if (toDraw) {
     canvas.hidden = false;
@@ -345,6 +362,7 @@ async function setMode(mode) {
   if (!toDraw) canvas.hidden = true;
   for (const a of anims) a.cancel();
   switching = false;
+  if (SIZES[size]) applySize();
 }
 S.setMode = setMode;
 const sketch = (markup) => (S.openSketch ? S.openSketch({ markup }) : setMode("draw"));
@@ -417,7 +435,7 @@ if (window.protoEvents) {
   });
 }
 
-applySize(); setSpeed(1); setData("demo"); setKit(LS("kit") === "0");
+applySize(); setSpeed(1); setData("demo"); setKit(LS("kit") ? LS("kit") === "0" : innerWidth <= 720); // starts collapsed on a phone
 requestAnimationFrame(() => placeThumb(false));
 addEventListener("resize", () => placeThumb(false));
 document.fonts && document.fonts.ready.then(() => placeThumb(false));
