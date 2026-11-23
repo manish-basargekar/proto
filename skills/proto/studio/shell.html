@@ -26,7 +26,7 @@
 
   <div class="chrome" id="chrome">
     <!-- The bottom bar, the studio's one toolbar. Prototype: the gallery, Prototype / Draw, the version you're on (versions and sketches), the options, Replay.
-         Draw: the same, with the sketch you're on (rename, new, saved ones), Mark up prototype and Copy image. Three options show, the rest are behind "+N more" (a popover). Drags by its grip. -->
+         Draw: the same, with the sketch you're on (rename, new, saved ones), Mark up prototype and Copy image. Options show 3 at a time; ‹ › slide the row. Drags by its grip. -->
     <div class="dock" id="dock" role="toolbar" aria-label="proto">
       <div class="dock-lead">
         <button class="handle" id="dock-handle" title="Drag to move · double-click to put it back" aria-label="Move the bar"><i data-icon="grip-vertical"></i></button>
@@ -88,11 +88,6 @@
     <div class="rule" id="sketches-rule" hidden></div>
     <div class="pop-head" id="sketches-head" hidden><span>Sketches</span></div>
     <ul class="list" id="slist"></ul>
-  </div>
-
-  <div class="pop" popover id="more-options" aria-label="More options">
-    <div class="pop-head"><span id="more-head">More options</span></div>
-    <div class="pop-scroll"><ul class="list" id="more-list"></ul></div>
   </div>
 
   <div class="pop" popover id="sketch-menu" aria-label="Sketch">

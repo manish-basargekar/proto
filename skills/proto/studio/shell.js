@@ -78,20 +78,39 @@ const copy = async (text, msg) => { try { await navigator.clipboard.writeText(te
 $("copy-address").addEventListener("click", () => copy(address(), "Copied: " + address()));
 
 // ---------- options ----------
-// The bar shows 3 options, then "+N more" with the rest in a popover. The current option is always one of the 3
-// (it takes the third place when it's among the rest). Up to 4 options all show.
+// The bar shows the options 3 at a time; ‹ › slide the row to the previous or next 3 without switching
+// option, and a count says which ones are showing. Up to 4 options all show, with no arrows.
+// When the current option changes to one that isn't showing (keys, a link), the row follows it.
 const SHOWN = 3;
+let page = 0, lastCur = -1;
 function renderTabs() {
   const p = proto(); const tabs = $("tabs");
   const opts = (p && p.options) || [];
   if (opts.length < 2) { dock.setAttribute("data-no-options", ""); return; }
   dock.removeAttribute("data-no-options");
-  const cur = Math.max(0, opts.findIndex((o) => o.key === p.option));
-  let shown = opts.map((o, i) => i);
-  if (opts.length > SHOWN + 1) shown = cur < SHOWN ? [0, 1, 2] : [0, 1, cur];
-  const rest = opts.map((o, i) => i).filter((i) => !shown.includes(i));
+  const n = opts.length, cur = Math.max(0, opts.findIndex((o) => o.key === p.option));
+  const paged = n > SHOWN + 1, pages = Math.ceil(n / SHOWN);
+  if (!paged) page = 0;
+  else {
+    if (cur !== lastCur && Math.floor(cur / SHOWN) !== page) page = Math.floor(cur / SHOWN);
+    page = Math.min(Math.max(0, page), pages - 1);
+  }
+  lastCur = cur;
+  const from = paged ? page * SHOWN : 0, to = paged ? Math.min(n, from + SHOWN) : n;
   const tip = (o, i) => [`${o.key} · ${o.name}${o.pick ? " (my pick)" : ""}`, o.note, i < 9 ? `Key ${i + 1}` : ""].filter(Boolean).join("\n");
-  tabs.replaceChildren(...shown.map((i) => {
+  const arrow = (dir) => {
+    const b = document.createElement("button"), off = dir < 0 ? page === 0 : page === pages - 1;
+    b.className = "dbtn icon opt-arrow";
+    b.innerHTML = window.protoIcons.svg(dir < 0 ? "chevron-left" : "chevron-right");
+    b.setAttribute("aria-label", dir < 0 ? "Show the previous options" : "Show the next options");
+    b.title = dir < 0 ? "Previous options" : "Next options";
+    if (off) b.setAttribute("aria-disabled", "true");
+    b.addEventListener("click", () => { if (off) return; page += dir; renderTabs(); });
+    return b;
+  };
+  const kids = [];
+  if (paged) kids.push(arrow(-1));
+  for (let i = from; i < to; i++) {
     const o = opts[i], b = document.createElement("button");
     b.className = "dbtn tab";
     b.innerHTML = '<span class="k"></span><span class="n"></span>';
@@ -100,27 +119,16 @@ function renderTabs() {
     b.title = tip(o, i);
     b.setAttribute("aria-current", String(i === cur));
     b.addEventListener("click", () => p.select(o.key));
-    return b;
-  }));
-  if (!rest.length) return;
-  const more = document.createElement("button");
-  more.className = "dbtn more-opts";
-  more.setAttribute("popovertarget", "more-options");
-  more.setAttribute("aria-expanded", String($("more-options").matches(":popover-open")));
-  more.title = `${rest.length} more options`;
-  more.innerHTML = `<span></span>${window.protoIcons.svg("chevron-down", "chev")}`;
-  more.firstChild.textContent = `+${rest.length} more`;
-  tabs.append(more);
-  $("more-list").replaceChildren(...rest.map((i) => {
-    const o = opts[i], li = document.createElement("li"), b = document.createElement("button");
-    b.innerHTML = '<span class="vn"></span><span class="lab"></span><span class="when"></span>';
-    b.children[0].textContent = o.key; b.children[1].textContent = o.name; b.children[2].textContent = i < 9 ? String(i + 1) : "";
-    if (o.pick) b.children[1].insertAdjacentHTML("afterend", '<span class="dot" title="My pick"></span>');
-    b.title = tip(o, i);
-    b.addEventListener("click", () => { p.select(o.key); try { $("more-options").hidePopover(); } catch {} });
-    li.append(b); return li;
-  }));
-  $("more-head").textContent = `${rest.length} more options`;
+    kids.push(b);
+  }
+  if (paged) {
+    kids.push(arrow(1));
+    const c = document.createElement("span");
+    c.className = "opt-count"; c.setAttribute("aria-live", "polite");
+    c.textContent = `${from + 1}${to - from > 1 ? "–" + to : ""} of ${n}`;
+    kids.push(c);
+  }
+  tabs.replaceChildren(...kids);
 }
 $("replay").addEventListener("click", () => { const p = proto(); if (p) p.replay(); });
 

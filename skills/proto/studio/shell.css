@@ -2,7 +2,7 @@
    The prototype fills the window (or sits in a square frame: View → Desktop,
    Tablet, Phone). Floating on top: proto's panel top right (View, then DialKit's
    Share and Tune), and one bar at the bottom: the gallery, Prototype / Draw, the
-   version you're on, the options (3, then "+N more" in a popover)
+   version you're on, the options (3 at a time, ‹ › slide the row)
    and Replay; in Draw, the sketch you're on and its tools. The bar and the panel drag.
    Spacing is a 4px grid: bars 44px tall (6px padding around 32px controls;
    its edge is a shadow ring, not a border); text buttons pad 12px; icon buttons are 32px circles; icon→label 6px;
@@ -89,7 +89,7 @@ body[data-chrome="none"] .chrome{display:none}
 .where .chev{margin-left:-2px}
 .vr{width:1px;height:16px;background:var(--s-border-strong);margin:0 6px;flex:none}
 /* The bottom bar: the gallery, Prototype / Draw, the version, then the options (or in Draw the sketch and its tools).
-   3 options, then "+N more"; 960px wide at most. One row is a pill; more rows get 16px corners. */
+   3 options at a time with ‹ ›; 960px wide at most. One row is a pill; more rows get 16px corners. */
 .dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:6px;width:max-content;max-width:min(960px,calc(100vw - 32px));
   background:var(--s-panel);border-radius:999px;box-shadow:var(--s-shadow)}
 .dock.moved{transform:none}
@@ -117,13 +117,11 @@ body[data-chrome="none"] .chrome{display:none}
 #sketch-menu .name:focus-visible{outline:2px solid var(--s-focus);outline-offset:0}
 #sketch-menu .list .i{color:var(--s-muted)}
 .tab .n{max-width:200px;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.more-opts{flex:none}
-/* "+N more": the options past the first 3, in a popover */
-.more-opts{gap:4px;color:var(--s-muted)}
-@media (hover:hover){.more-opts:hover{color:var(--s-text)}}
-#more-options{width:300px}
-#more-options .vn{width:20px;color:var(--s-faint)}
-#more-options .dot{width:5px;height:5px;border-radius:50%;background:var(--s-pick);flex:none}
+/* More than 4 options: ‹ › slide the row 3 at a time; the count says which are showing */
+.opt-arrow{width:28px;color:var(--s-muted)}
+.opt-arrow[aria-disabled="true"]{opacity:.3;cursor:default}
+@media (hover:hover){.opt-arrow[aria-disabled="true"]:hover{background:none}}
+.opt-count{flex:none;padding:0 8px 0 4px;font:400 12px/1 var(--s-mono);color:var(--s-muted);white-space:nowrap}
 .tab .k{font:500 12px/1 var(--s-mono);color:var(--s-faint)}
 .tab[aria-current="true"]{background:var(--s-solid);color:var(--s-solid-text)}
 .tab[aria-current="true"] .k{color:var(--s-solid-text);opacity:.55}
