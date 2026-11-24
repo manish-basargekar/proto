@@ -22,6 +22,7 @@
   --s-text:#ededed; --s-muted:#a1a1a1; --s-faint:#8a8a8a;
   --s-hover:#1a1a1a; --s-active:#232323;
   --s-solid:#ededed; --s-solid-text:#0a0a0a; --s-pick:#7c9bff; --s-warn:#e5b453; --s-focus:#ededed;
+  --s-mode-on:#363636; --s-grip:#5a5a5a; --s-new:#7c9bff; --s-new-text:#0a0a0a; --s-done:#3ecf8e; --s-hl:#2f6bff; --s-hl-fill:rgba(47,107,255,.08);
   /* Elevation, Geist-style (proto-studio v13 A): the border is a 0 0 0 1px shadow ring; depth layers sit under it.
      Panels = Geist "Large", popovers = "Menu", the framed prototype = "Modal". Dark values are Geist's light ones scaled for black. */
   --s-ring:0 0 0 1px rgba(255,255,255,.12);
@@ -36,6 +37,7 @@
   --s-text:#171717; --s-muted:#666666; --s-faint:#737373;
   --s-hover:#f2f2f2; --s-active:#ebebeb;
   --s-solid:#171717; --s-solid-text:#ffffff; --s-pick:#2f5bea; --s-warn:#8a5a00; --s-focus:#171717;
+  --s-mode-on:#ffffff; --s-grip:#b3b3b3; --s-new:#2f5bea; --s-new-text:#ffffff; --s-done:#16a34a; --s-hl:#2f6bff; --s-hl-fill:rgba(47,107,255,.08);
   --s-ring:0 0 0 1px rgba(0,0,0,.08);
   --s-shadow:var(--s-ring),0 2px 2px rgba(0,0,0,.04),0 8px 16px -4px rgba(0,0,0,.04);
   --s-shadow-pop:var(--s-ring),0 1px 1px rgba(0,0,0,.02),0 4px 8px -4px rgba(0,0,0,.04),0 16px 24px -8px rgba(0,0,0,.06);
@@ -88,22 +90,35 @@ body[data-chrome="none"] .chrome{display:none}
 .pop-title{color:var(--s-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .where .chev{margin-left:-2px}
 .vr{width:1px;height:16px;background:var(--s-border-strong);margin:0 6px;flex:none}
-/* The bottom bar: the gallery, Prototype / Draw, the version, then the options (or in Draw the sketch and its tools).
-   5 options at a time with ‹ › (3 on mid-width windows); 1120px wide at most. One row is a pill; more rows get 16px corners. */
-.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:6px;width:max-content;max-width:min(1120px,calc(100vw - 32px));
-  background:var(--s-panel);border-radius:999px;box-shadow:var(--s-shadow)}
+/* The bottom bar (proto-studio v26 B): one surface, two rows. Top: the version, then the options, 5 at a time with ‹ ›
+   (3 on mid-width windows, 4 on phones), or in Draw the sketch and its tools. A hairline, then the tools: gallery and modes,
+   the grip in the middle, Comments. 420px wide at least, 760px at most. With one option the version joins the tools row. */
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;padding:6px;width:max-content;
+  min-width:min(420px,calc(100vw - 32px));max-width:min(760px,calc(100vw - 32px));background:var(--s-panel);border-radius:18px;box-shadow:var(--s-shadow)}
+.dock-top{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;padding-bottom:6px}
+.dock-tools{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding-top:6px;border-top:1px solid var(--s-border)}
+.dock-end{display:flex;align-items:center;justify-content:flex-end;gap:2px;min-width:0}
+.where-group{display:flex;align-items:center;flex:none}
+.dock[data-no-options] .where-vr{display:none}
+body:not([data-mode="draw"]) .dock[data-no-options] .dock-top{display:none}
+body:not([data-mode="draw"]) .dock[data-no-options] .dock-tools{padding-top:0;border-top:0}
+/* The grip: horizontal, in the middle of the tools row; quiet until you point at it */
+.dock .dock-grip{width:40px;height:24px;margin:0;color:var(--s-grip);transition:color .15s ease,background-color .15s ease}
+.dock .dock-grip .i{width:18px;height:18px}
+@media (hover:hover){.dock .dock-grip:hover{color:var(--s-text);background:var(--s-hover)}}
 .dock.moved{transform:none}
 .dock.dragging{cursor:grabbing;user-select:none}
 .dock.dragging .handle{cursor:grabbing}
-.dock[data-rows]{border-radius:16px}
 .dock-lead{display:flex;align-items:center;gap:2px;flex:none}
-.dock .group[data-for="proto"]:not(.shelf){flex:none;min-width:0}
 .dock .modes{margin:0 0 0 2px}
 /* Slim: the switch is icons only (names in tooltips), so the options get the room */
 .dock .modes button span{display:none}
 .dock .modes button{padding:0 9px}
-.dock[data-no-options] [data-opts]{display:none}
 .shelf{flex:0 1 auto;min-width:0;justify-content:center}
+/* Up to 5 options: names shrink to fit the main bar */
+.shelf:not(.paged) .opt-view{flex:0 1 auto;min-width:0}
+.shelf:not(.paged) .opt-row{width:auto;max-width:100%}
+.shelf:not(.paged) .opt-row .tab{flex:0 1 auto;min-width:0}
 .group[data-for="draw"]{flex-wrap:wrap;justify-content:center}
 /* Draw: the sketch's name with its save state, then Mark up prototype and Copy image */
 .sk-btn{max-width:240px;gap:8px}
@@ -123,7 +138,7 @@ body[data-chrome="none"] .chrome{display:none}
 .opt-arrow{width:28px;color:var(--s-muted)}
 .opt-arrow[aria-disabled="true"]{opacity:.3;cursor:default}
 @media (hover:hover){.opt-arrow[aria-disabled="true"]:hover{background:none}}
-.shelf.paged .tab .n{max-width:120px}
+.shelf.paged .tab .n{max-width:80px}
 .tab .k{font:500 12px/1 var(--s-mono);color:var(--s-faint)}
 .tab[aria-current="true"]{background:var(--s-solid);color:var(--s-solid-text)}
 .tab[aria-current="true"] .k{color:var(--s-solid-text);opacity:.55}
@@ -181,10 +196,10 @@ html[data-ui] .dialkit-panel-inner{border-radius:12px}
 
 /* Modes (proto-studio v11 A · Depth): a white thumb slides under the selected mode */
 .modes{position:relative;display:flex;gap:2px;padding:2px;margin:0 4px;border-radius:999px;background:var(--s-hover)}
-.modes .thumb{position:absolute;top:2px;left:0;height:28px;border-radius:999px;background:var(--s-solid);transition:transform .2s var(--s-ease),width .2s var(--s-ease)}
+.modes .thumb{position:absolute;top:2px;left:0;height:28px;border-radius:999px;background:var(--s-mode-on);box-shadow:var(--s-ring);transition:transform .2s var(--s-ease),width .2s var(--s-ease)}
 .modes button{position:relative;z-index:1;height:28px;padding:0 12px;gap:6px;border-radius:999px;color:var(--s-muted);display:inline-flex;align-items:center;transition:color .2s var(--s-ease)}
 .modes button .i{width:14px;height:14px}
-.modes button[aria-selected="true"]{color:var(--s-solid-text)}
+.modes button[aria-selected="true"]{color:var(--s-text)}
 @media (hover:hover){.modes button:not([aria-selected="true"]):hover{color:var(--s-text)}}
 .group{display:flex;align-items:center;gap:2px;min-width:0}
 body:not([data-mode="draw"]) [data-for="draw"],body[data-mode="draw"] [data-for="proto"]{display:none}
@@ -235,7 +250,7 @@ body[data-mode="draw"] .kit{display:none}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Phone: the bar's first row is the gallery, the switch and what you're on; options or sketch tools wrap below */
-@media (max-width:720px){.dock{flex-wrap:wrap;justify-content:center}.dock .group[data-for="proto"]:not(.shelf){flex:1 1 0}.dock .group[data-for="proto"] .vr[data-opts]{display:none}.shelf{order:2}.shelf .tab:not([aria-current="true"]) .n{display:none}.shelf,.group[data-for="draw"]{flex-basis:100%}.group[data-for="draw"]>.vr{display:none}.where{flex:1 1 auto;max-width:none}.modes button span{display:none}.modes button{padding:0 8px}
+@media (max-width:720px){.shelf .tab:not([aria-current="true"]) .n{display:none}.shelf .tab[aria-current="true"] .n{max-width:72px}.where-vr,.where .chev{display:none}.group[data-for="draw"]{flex-wrap:wrap;justify-content:center}.modes button span{display:none}.modes button{padding:0 8px}
   .kit{width:calc(100vw - 32px)}.kit[data-collapsed]{width:auto}}
 #versions{width:340px}
 
@@ -244,3 +259,63 @@ body[data-mode="draw"] .kit{display:none}
 .share-url{flex:1;min-width:0;height:32px;padding:0 10px;border:0;border-radius:8px;background:var(--s-hover);color:var(--s-text);font:400 12px/1 var(--s-mono);outline:none}
 .share-url:focus-visible{border-radius:8px;outline-offset:0}
 .pop-note{padding:8px 10px 4px;font-size:12px;line-height:1.4;color:var(--s-muted)}
+
+/* Comments (proto-studio v23 A · Pins): Comment mode points at elements; numbered pins sit where you clicked;
+   the comment opens beside its element. Fix here is solid, New option is blue, done is a tick. */
+.c-layer{position:fixed;inset:0;z-index:12;pointer-events:none}
+body[data-chrome="none"] .c-layer,body[data-mode="draw"] .c-layer{display:none}
+.c-hl{position:fixed;border-radius:2px;box-shadow:0 0 0 1.5px var(--s-hl);background:var(--s-hl-fill);transition:left .12s var(--s-ease),top .12s var(--s-ease),width .12s var(--s-ease),height .12s var(--s-ease),opacity .12s ease}
+.c-hl[hidden]{display:block;opacity:0}
+.c-hl span{position:absolute;left:-1.5px;bottom:calc(100% + 3px);display:flex;align-items:center;height:20px;padding:0 6px;border-radius:3px;background:var(--s-hl);color:#fff;font:500 11px/1 var(--s-mono);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.c-pin{position:fixed;pointer-events:auto;display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50% 50% 50% 2px;background:var(--s-solid);color:var(--s-solid-text);
+  box-shadow:0 0 0 2px var(--s-panel),var(--s-shadow);font:600 11px/1 var(--s-mono);transform:translateY(-100%);transition:transform .15s var(--s-ease)}
+.c-pin.new{background:var(--s-new);color:var(--s-new-text)}
+.c-pin.done{background:var(--s-panel);color:var(--s-done);box-shadow:0 0 0 1px var(--s-border-strong),var(--s-shadow)}
+.c-pin .i,.c-num .i{width:12px;height:12px;stroke-width:2.5}
+@media (hover:hover){.c-pin:hover{transform:translateY(-100%) scale(1.1)}}
+.c-pin[aria-expanded="true"]{transform:translateY(-100%) scale(1.1);box-shadow:0 0 0 2px var(--s-panel),0 0 0 3.5px var(--s-text),var(--s-shadow)}
+.c-card{position:fixed;pointer-events:auto;width:300px;max-width:calc(100vw - 32px);padding:12px;border-radius:12px;background:var(--s-pop);box-shadow:var(--s-shadow-pop);display:flex;flex-direction:column;gap:12px;
+  font-size:13px;animation:c-pop .15s var(--s-ease)}
+.c-card[hidden]{display:none}
+@keyframes c-pop{from{opacity:0;transform:scale(.97)}}
+.c-head{display:flex;align-items:center;gap:8px;min-width:0;color:var(--s-muted);font-size:12px;line-height:1.3}
+.c-head .on{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-head .dbtn.icon{width:24px;height:24px;margin:-6px -6px -6px 0}
+.c-card textarea{width:100%;min-height:72px;resize:none;padding:8px;border:0;border-radius:8px;background:var(--s-hover);color:var(--s-text);font:400 14px/1.45 var(--s-font);box-shadow:inset 0 0 0 1px var(--s-border)}
+.c-card textarea:focus{outline:none;box-shadow:inset 0 0 0 1px var(--s-text)}
+.c-card textarea::placeholder{color:var(--s-faint)}
+.c-card .seg button[data-kind="new"][aria-pressed="true"]{background:var(--s-new);color:var(--s-new-text)}
+.c-row{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.c-row .hint{margin-right:auto;color:var(--s-faint);font:400 11px/1 var(--s-mono)}
+.c-card .dbtn{height:30px}
+.c-note{font:400 14px/1.45 var(--s-font);color:var(--s-text);overflow-wrap:anywhere;white-space:pre-wrap}
+.c-reply{display:flex;flex-direction:column;gap:4px;padding:8px 12px;border-radius:8px;background:var(--s-hover)}
+.c-reply .by{color:var(--s-muted);font-size:12px}
+.c-reply .c-note{font-size:13px}
+.c-wait{color:var(--s-faint);font-size:12px;line-height:1.4}
+.c-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:3px;font:500 11px/1 var(--s-mono);background:var(--s-active);color:var(--s-text);flex:none}
+.c-tag.new{background:var(--s-new);color:var(--s-new-text)}
+.c-tag.done,.c-tag.gone{background:none;color:var(--s-done);box-shadow:inset 0 0 0 1px var(--s-border-strong)}
+.c-tag.gone{color:var(--s-faint)}
+.c-banner{position:fixed;left:50%;top:16px;translate:-50% 0;pointer-events:auto;display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 16px;border-radius:999px;background:var(--s-hl);color:#fff;font-size:13px;font-weight:500;box-shadow:var(--s-shadow);white-space:nowrap;animation:c-pop .15s var(--s-ease)}
+.c-banner[hidden]{display:none}
+.c-banner button{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 5px 0 8px;border-radius:999px}
+@media (hover:hover){.c-banner button:hover{background:rgba(255,255,255,.16)}}
+.c-banner .key{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+.count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--s-active);color:var(--s-text);font:500 11px/1 var(--s-mono)}
+.c-pop{width:360px}
+.c-pop .pop-head{height:36px;color:var(--s-text)}
+.c-pop .c-open{color:var(--s-muted);font:500 11px/1 var(--s-mono);margin-left:4px}
+.dbtn.sm{height:28px;padding:0 10px;gap:6px;font-size:12px}
+.dbtn.sm .i{width:14px;height:14px}
+.dbtn.solid:disabled{opacity:.4;pointer-events:none}
+.c-list button{display:grid;grid-template-columns:20px 1fr;align-items:start;gap:4px 8px;height:auto;padding:8px;text-align:left}
+.c-num{grid-row:span 2;width:20px;height:20px;display:grid;place-items:center;border-radius:50% 50% 50% 2px;background:var(--s-solid);color:var(--s-solid-text);font:600 11px/1 var(--s-mono)}
+.c-num.new{background:var(--s-new);color:var(--s-new-text)}
+.c-num.done{background:none;color:var(--s-done);box-shadow:inset 0 0 0 1px var(--s-border-strong)}
+.c-on{display:flex;align-items:center;gap:8px;min-width:0;color:var(--s-muted);font-size:12px;line-height:1.3}
+.c-on>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-list .c-note{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c-list .isdone .c-note{color:var(--s-muted)}
+@media (prefers-reduced-motion:reduce){.c-hl,.c-pin{transition:none}.c-card,.c-banner{animation:none}}
+@media (max-width:720px){.c-lab{display:none}.c-pop{width:calc(100vw - 16px)}.c-banner{top:auto;bottom:120px}}

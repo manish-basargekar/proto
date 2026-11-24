@@ -99,13 +99,13 @@ $("copy-address").addEventListener("click", () => copy(address(), "Copied: " + a
 // All options sit in one row behind a window as wide as the ones showing; the arrows glide the row and
 // the window eases to the new width. When the current option changes to one that isn't showing
 // (keys, a link), the row follows it.
-const shownCount = () => (innerWidth > 720 && innerWidth < 1180 ? 3 : 5);
+const shownCount = () => (innerWidth <= 720 ? 4 : innerWidth < 1180 ? 3 : 5);
 let page = 0, lastCur = -1, optSig = "", optEls = null;
 function renderTabs() {
   const p = proto(); const tabs = $("tabs");
   const opts = (p && p.options) || [];
-  if (opts.length < 2) { dock.setAttribute("data-no-options", ""); optSig = ""; return; }
-  dock.removeAttribute("data-no-options");
+  if (opts.length < 2) { dock.setAttribute("data-no-options", ""); placeWhere(false); optSig = ""; return; }
+  dock.removeAttribute("data-no-options"); placeWhere(true);
   const n = opts.length, cur = Math.max(0, opts.findIndex((o) => o.key === p.option));
   const SHOWN = shownCount(), paged = n > SHOWN;
   const sig = opts.map((o) => `${o.key}${o.name}${o.pick ? "*" : ""}${o.note || ""}`).join("|");
@@ -115,6 +115,12 @@ function renderTabs() {
   if (paged && (fresh || cur !== lastCur) && Math.floor(cur / SHOWN) !== page) page = Math.floor(cur / SHOWN);
   lastCur = cur;
   layoutOptions(!fresh);
+}
+// The version sits before the options (the address on one line); with one option there's no options row, so it joins the tools.
+function placeWhere(onTop) {
+  const g = $("where-group");
+  if (onTop && g.parentElement !== $("dock-top")) $("dock-top").prepend(g);
+  if (!onTop && g.parentElement !== $("dock-end")) $("dock-end").prepend(g);
 }
 function buildOptions(p, opts, paged) {
   const tip = (o, i) => [`${o.key} · ${o.name}${o.pick ? " (my pick)" : ""}`, o.note, i < 9 ? `Key ${i + 1}` : "", "Options are alternatives side by side."].filter(Boolean).join("\n");
@@ -195,7 +201,8 @@ function applySize() {
 addEventListener("resize", () => { if (SIZES[size]) applySize(); });
 // The shelf grows and shrinks with the options; keep the frame clear of it.
 // The bottom bar grows and shrinks with the options: one row is a pill, more rows get 16px corners; keep the frame clear of it.
-new ResizeObserver(() => { dock.toggleAttribute("data-rows", dock.offsetHeight > 50); if (SIZES[size]) applySize(); }).observe(dock);
+// The bar changes height with its rows; keep a framed prototype clear of it.
+new ResizeObserver(() => { if (SIZES[size]) applySize(); }).observe(dock);
 const toggleFrame = () => { size = size === "full" ? (SIZES[LS("framed")] ? LS("framed") : "desktop") : "full"; applySize(); };
 for (const b of document.querySelectorAll("[data-size]")) b.addEventListener("click", () => { size = b.dataset.size; applySize(); });
 function setSpeed(v) { speed = v; const p = proto(); if (p) p.speed(speed); press("[data-speed]", (b) => +b.dataset.speed === speed); }
@@ -371,7 +378,7 @@ document.body.dataset.mode = "proto";
 // The bar itself takes its new size at once: animating its width would re-wrap the options on every frame.
 const EASE_OUT = "cubic-bezier(.23,1,.32,1)";
 function placeThumb(animate = true) {
-  const thumb = $("mode-thumb"), on = $(S.mode === "draw" ? "mode-draw" : "mode-proto");
+  const thumb = $("mode-thumb"), on = $(S.commenting ? "mode-comment" : S.mode === "draw" ? "mode-draw" : "mode-proto");
   if (!thumb || !on.offsetWidth) return;
   if (!animate) thumb.style.transition = "none";
   thumb.style.width = on.offsetWidth + "px";
@@ -379,15 +386,28 @@ function placeThumb(animate = true) {
   if (!animate) requestAnimationFrame(() => (thumb.style.transition = ""));
 }
 let switching = false;
+function markModes() {
+  $("mode-proto").setAttribute("aria-selected", String(S.mode === "proto" && !S.commenting));
+  $("mode-draw").setAttribute("aria-selected", String(S.mode === "draw"));
+  $("mode-comment").setAttribute("aria-selected", String(!!S.commenting));
+}
+// Comment is Prototype with comments on (comments.js): the prototype stays, clicks become comments.
+function setCommenting(on) {
+  if (!!S.commenting === on) return;
+  S.commenting = on; document.body.toggleAttribute("data-commenting", on);
+  closePops(); markModes(); placeThumb();
+  if (S.onCommenting) S.onCommenting(on);
+}
 async function setMode(mode) {
+  if (mode === "comment") { if (S.mode === "draw") await setMode("proto"); setCommenting(true); return; }
+  setCommenting(false);
   if (mode === S.mode || switching) return;
   if (S.mode === "draw" && S.beforeLeaveDraw) await S.beforeLeaveDraw();
   closePops();
   switching = true;
   const toDraw = mode === "draw", stage = $("stage"), canvas = $("sketch");
   document.body.dataset.mode = mode; S.mode = mode;
-  $("mode-proto").setAttribute("aria-selected", String(!toDraw));
-  $("mode-draw").setAttribute("aria-selected", String(toDraw));
+  markModes();
   placeThumb();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce) { canvas.hidden = !toDraw; switching = false; return; }
@@ -412,8 +432,12 @@ async function setMode(mode) {
   if (SIZES[size]) applySize();
 }
 S.setMode = setMode;
+S.shownVersion = shownVersion; S.closePops = closePops;
+S.latestVersion = () => (info.versions[0] || {}).version || null;
+S.show = (version, option) => { S.version = version || null; S.option = option || null; load(); };
 const sketch = (markup) => (S.openSketch ? S.openSketch({ markup }) : setMode("draw"));
 $("mode-proto").addEventListener("click", () => setMode("proto"));
+$("mode-comment").addEventListener("click", () => setMode(S.commenting ? "proto" : "comment"));
 $("mode-draw").addEventListener("click", () => (S.mode === "draw" ? null : S.openSketch ? S.openSketch({ resume: true }) : setMode("draw")));
 
 // ---------- frame ----------
@@ -427,11 +451,12 @@ function onFrameReady() {
   if (S.theme && !$("f-theme").hidden) p.theme(S.theme);
   $("f-data").hidden = !p.hasWorst;
   setupTune(); renderTabs(); syncChrome();
+  if (S.onFrame) S.onFrame();
 }
 window.addEventListener("message", (e) => {
   if (e.origin !== location.origin || !e.data || !e.data.proto) return;
   if (e.data.type === "ready") onFrameReady();
-  else if (e.data.type === "state") { const p = proto(); if (p) { S.option = p.option; renderTabs(); syncChrome(); } }
+  else if (e.data.type === "state") { const p = proto(); if (p) { S.option = p.option; renderTabs(); syncChrome(); if (S.onFrame) S.onFrame(); } }
   else if (e.data.type === "key") handleKey(e.data.key, { shift: e.data.shift, cmd: e.data.cmd });
 });
 function load() { frame.src = frameUrl(); syncChrome(); }
@@ -444,6 +469,8 @@ function switchMode() { $(S.mode === "draw" ? "mode-proto" : "mode-draw").click(
 function handleKey(key, { shift = false, cmd = false } = {}) {
   if (cmd) { if (key !== "\\") return false; toggleChrome("none"); return true; }
   if (shift && (key === "D" || key === "d")) { switchMode(); return true; }
+  if (key === "Escape" && S.commenting) { if (!(S.commentEscape && S.commentEscape())) setMode("proto"); return true; }
+  if ((key === "c" || key === "C") && !shift && S.mode !== "draw") { setMode(S.commenting ? "proto" : "comment"); return true; }
   if (shift || S.mode === "draw") return false;
   const p = proto(); const n = p ? p.options.length : 0;
   const i = p ? p.options.findIndex((o) => o.key === p.option) : -1;

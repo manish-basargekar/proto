@@ -30,6 +30,8 @@ If `${CLAUDE_SKILL_DIR}` wasn't filled in, use the folder this file is in. Below
 | `proto restore <slug> v2` | Bring back v2 as the newest version; nothing is lost |
 | `proto tune <slug>` | The values the user set in the Tune panel |
 | `proto sketches <slug>` | The user's sketches and mark-ups: image path, the text in them, what's drawn |
+| `proto comments <slug>` | The user's open comments on elements: address, element, note, screenshot |
+| `proto comments <slug> done <n> "<reply>"` | Mark a comment done, saying what you did; the user sees the reply on it |
 | `proto zip <slug> [vN]` | Export to `exports/`; opens offline |
 | `proto open [slug] [--brand]` | Open the studio (a prototype, the gallery or the Brand tab) |
 | `proto url [slug]` | The link, without opening it |
@@ -67,7 +69,8 @@ Follow `references/brief.md`. Ask until the brief is clear, write `BRIEF.md`, re
 - "Compare v2 and v4": give both addresses and links.
 - "Use my values": `proto tune <slug>`, write them in (`references/tune.md`), save.
 - "Use my sketch", "see my mark-up": `proto sketches <slug>`, then open and look at each image. A mark-up is a screenshot of an address with the user's drawing on top: every circle, arrow and note is a change request. A sketch is a layout idea: build to its structure, not its wobble. Read the listed text exactly. Reply with each note and what you did about it.
-- When a layout is hard to put into words, suggest the user sketch it (K in the studio) or mark up what they see (M).
+- "See my comments", "fix my comments": `proto comments <slug>`, then look at each screenshot. Each comment is on one element at an address. **Fix here** is a Change to that option; **New option** is More: add an option with the change. Check and save, then mark each one done with a one-line reply. Reply to the user with each comment and what you did.
+- When a change is about one thing on the page, suggest the user comment on it (C in the studio). When a layout is hard to put into words, suggest they sketch it (Draw, Shift D) or mark up what they see (Mark up prototype, in Draw).
 - A choice between options: record it in `DECISIONS.md` (`references/explore.md`).
 
 ### 6. Learn the user's taste

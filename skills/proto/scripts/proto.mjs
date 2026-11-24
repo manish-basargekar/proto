@@ -105,6 +105,41 @@ function dirtyPaths(ws) {
 const isDesign = (f) => !f.endsWith(".md");
 function unsavedDesign(ws, slug) { return dirtyPaths(ws).filter((p) => p.startsWith(`prototypes/${slug}/`) && isDesign(p)); }
 
+// ---------- comments ----------
+// Comments on elements live outside the prototype's folder, in .proto/comments/<slug>.json with a screenshot
+// per comment beside it: they're feedback, not design, so they never go into a version, a zip or a link,
+// and restoring a version keeps them.
+const commentsFile = (ws, slug) => path.join(ws, ".proto", "comments", slug + ".json");
+const commentShot = (ws, slug, n) => path.join(ws, ".proto", "comments", slug, n + ".png");
+function readComments(ws, slug) { const l = readJSON(commentsFile(ws, slug), []); return Array.isArray(l) ? l : []; }
+function writeComments(ws, slug, list) { fs.mkdirSync(path.dirname(commentsFile(ws, slug)), { recursive: true }); writeJSON(commentsFile(ws, slug), list); }
+const commentAddress = (slug, c) => [slug, c.latest ? "" : c.version, c.option].filter(Boolean).join(" ");
+// The page at the comment's address and size, the element outlined and its pin drawn, for the AI to look at.
+async function shootComment(ws, slug, c, base) {
+  try {
+    const { launch } = await import(pathToFileURL(path.join(SKILL_DIR, "scripts", "browser.mjs")).href);
+    const b = await launch(); if (b.error) return;
+    try {
+      const pg = await b.newPage();
+      await pg.size(Math.min(Math.max(c.frame.w, 320), 2560), Math.min(Math.max(c.frame.h, 320), 2000));
+      await pg.goto(`${base}/f/${slug}${c.latest || !c.version ? "" : "@" + c.version}/?proto-bare${c.option ? "&o=" + encodeURIComponent(c.option.toLowerCase()) : ""}`);
+      const [fx, fy] = c.at || [1, 0];
+      await pg.eval(`(() => {
+        const el = document.querySelector(${JSON.stringify(c.selector)}); if (!el) return;
+        el.scrollIntoView({ block: "center" });
+        const r = el.getBoundingClientRect(), box = document.createElement("div"), pin = document.createElement("div");
+        box.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;border-radius:3px;outline:2px solid #2f6bff;outline-offset:3px;left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px";
+        pin.textContent = ${JSON.stringify(String(c.n))};
+        pin.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;width:24px;height:24px;border-radius:12px 12px 12px 2px;background:#2f6bff;color:#fff;font:600 11px/24px system-ui,sans-serif;text-align:center;left:" + (r.left + r.width * ${fx} - 6) + "px;top:" + (r.top + r.height * ${fy} - 20) + "px";
+        document.body.append(box, pin);
+      })(); new Promise((r) => setTimeout(r, 150))`);
+      const png = await pg.png();
+      fs.mkdirSync(path.dirname(commentShot(ws, slug, c.n)), { recursive: true });
+      fs.writeFileSync(commentShot(ws, slug, c.n), png);
+    } finally { await b.close(); }
+  } catch { /* no browser: the comment works without its screenshot */ }
+}
+
 function protoDirFor(ws, slug) {
   if (slug === "brand") return path.join(ws, "brand");
   return path.join(ws, "prototypes", slug);
@@ -486,6 +521,7 @@ async function startServer(ws, port) {
         }
         return;
       }
+      if (p.startsWith(".proto/comments/") && p.endsWith(".json")) { emit("comments", { slug: path.basename(p, ".json") }); return; }
       if (p.startsWith("exports/") || p.startsWith(".proto/") || p.includes(".DS_Store")) return;
       lastPath = p;
       clearTimeout(timer);
@@ -607,6 +643,34 @@ async function startServer(ws, port) {
         const from = String(body.from || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
         if (from && from !== name) for (const ext of [".excalidraw", ".png"]) fs.rmSync(path.join(dir, from + ext), { force: true });
         return send(200, JSON.stringify({ name }), TYPES[".json"]);
+      }
+      m = p.match(/^\/__proto\/api\/comments\/([a-z0-9-]+)$/);
+      if (m) {
+        const slug = m[1];
+        if (!exists(slug)) return send(404, "[]", TYPES[".json"]);
+        if (req.method !== "POST") return send(200, JSON.stringify(readComments(ws, slug)), TYPES[".json"]);
+        const body = JSON.parse(await readBody(req));
+        const list = readComments(ws, slug), clip = (v, k) => String(v == null ? "" : v).slice(0, k);
+        if (body.action === "add") {
+          const note = clip(body.note, 4000).trim();
+          if (!note || !body.selector) return send(400, JSON.stringify({ error: "A comment needs a note and an element." }), TYPES[".json"]);
+          const at = Array.isArray(body.at) ? body.at.slice(0, 2).map((x) => Math.min(1, Math.max(0, +x || 0))) : null;
+          const c = {
+            n: Math.max(0, ...list.map((x) => x.n)) + 1, option: clip(body.option, 16) || null, version: clip(body.version, 16) || null, latest: !!body.latest,
+            selector: clip(body.selector, 800), label: clip(body.label, 160), at, frame: { w: Math.round(+body.frame?.w) || 1280, h: Math.round(+body.frame?.h) || 800 },
+            kind: body.kind === "new" ? "new" : "fix", note, status: "open", created: new Date().toISOString(),
+          };
+          list.push(c); writeComments(ws, slug, list);
+          shootComment(ws, slug, c, `http://127.0.0.1:${server.address().port}`);
+          return send(200, JSON.stringify(c), TYPES[".json"]);
+        }
+        const c = list.find((x) => x.n === +body.n);
+        if (!c) return send(404, JSON.stringify({ error: "No such comment." }), TYPES[".json"]);
+        if (body.action === "delete") { list.splice(list.indexOf(c), 1); fs.rmSync(commentShot(ws, slug, c.n), { force: true }); }
+        else if (body.action === "reopen") { c.status = "open"; c.reopened = new Date().toISOString(); }
+        else return send(400, JSON.stringify({ error: "Unknown action." }), TYPES[".json"]);
+        writeComments(ws, slug, list);
+        return send(200, JSON.stringify(c), TYPES[".json"]);
       }
       m = p.match(/^\/__proto\/api\/sketches\/([a-z0-9-]+)$/);
       if (m) return send(200, JSON.stringify(exists(m[1]) ? listSketches(ws, m[1]) : []), TYPES[".json"]);
@@ -825,6 +889,8 @@ Usage: node proto.mjs <command>
   restore <slug> <vN>        Bring back an old version as a new version
   tune <slug>                Print the values set in the studio's Tune panel
   sketches <slug>            List sketches and mark-ups: image path and the text in them
+  comments <slug> [--all]    The user's comments on elements: address, element, note, screenshot
+  comments <slug> done <n> "<reply>"  Mark a comment done, saying what you did
   zip <slug> [vN]            Export a version as a zip (works offline)
   share <slug> [vN]          Publish a version to a link anyone can open (Cloudflare Pages, your own login; flag: share)
   sharing [own | account <id>]  Where links go and whether it's ready; set a team Cloudflare account (flag: share)
@@ -904,8 +970,9 @@ async function main() {
       const v = (allTags(ws)[slug] || []).find((x) => x.version === vArg || String(x.n) === String(vArg || "").replace(/^v/, ""));
       if (!v) fail(`${slug} has no version ${vArg}.`);
       const rel = relFor(slug);
-      const dirty = dirtyPaths(ws).some((p) => p.startsWith(rel + "/"));
-      if (dirty) save(ws, slug, "Unsaved work before restoring " + v.version);
+      // Anything not in a version yet, sketches and Tune values included, is saved first: the folder is replaced.
+      const changed = git(ws, ["status", "--porcelain", "-uall", "--", rel], { allowFail: true });
+      if (changed) save(ws, slug, "Unsaved work before restoring " + v.version);
       fs.rmSync(path.join(ws, rel), { recursive: true, force: true });
       git(ws, ["checkout", v.tag, "--", rel]);
       save(ws, slug, `Restored ${v.version} (${v.label})`);
@@ -961,6 +1028,36 @@ async function main() {
         const shapes = Object.entries(s.shapes).map(([k, v]) => `${v} ${k}`).join(", ");
         if (shapes) out("  shapes: " + shapes);
       }
+      return;
+    }
+
+    case "comments": {
+      const ws = workspace();
+      const [slug, sub, nArg, ...rest] = args;
+      if (!slug || !fs.existsSync(path.join(ws, "prototypes", slug))) fail(`no prototype called "${slug || ""}".`);
+      const list = readComments(ws, slug);
+      if (sub === "done") {
+        const c = list.find((x) => x.n === +nArg);
+        if (!c) fail(`${slug} has no comment ${nArg || ""}.`);
+        const reply = rest.join(" ").replace(/\s+/g, " ").trim();
+        if (!reply) fail(`say what you did: proto comments ${slug} done ${c.n} "<what you did>"`);
+        Object.assign(c, { status: "done", reply, done: new Date().toISOString(), doneIn: ((allTags(ws)[slug] || [])[0] || {}).version || null });
+        writeComments(ws, slug, list);
+        out(`Comment ${c.n} marked done.`);
+        return;
+      }
+      if (!list.length) { out(`No comments on ${slug}.`); return; }
+      const open = list.filter((c) => c.status === "open"), all = sub === "--all";
+      out(`${slug}: ${open.length} open, ${list.length - open.length} done`);
+      for (const c of all ? list : open) {
+        out(`\n#${c.n} · ${c.status === "done" ? "done" : c.kind === "new" ? "New option" : "Fix here"} · ${commentAddress(slug, c)}`);
+        out(`  on: ${c.label} (${c.selector})`);
+        out(`  note: ${c.note}`);
+        if (c.reply) out(`  reply: ${c.reply}`);
+        if (fs.existsSync(commentShot(ws, slug, c.n))) out(`  screenshot: ${commentShot(ws, slug, c.n)}`);
+      }
+      if (open.length) out(`\nFix here: change that option. New option: add an option with the change. Then check and save, and mark each one done: proto comments ${slug} done <n> "<what you did>"`);
+      if (!all && list.length > open.length) out(`Done ones: proto comments ${slug} --all`);
       return;
     }
 

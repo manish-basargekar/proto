@@ -25,34 +25,45 @@
   </main>
 
   <div class="chrome" id="chrome">
-    <!-- The bottom bar, the studio's one toolbar. Prototype: the gallery, Prototype / Draw, the version you're on (versions and sketches), the options, Replay.
-         Draw: the same, with the sketch you're on (rename, new, saved ones), Mark up prototype and Copy image. Options show 5 at a time; ‹ › slide the row. Drags by its grip. -->
+    <!-- The bottom bar (proto-studio v26 B · Stacked, address on top): one surface, two rows.
+         Top: the version and the options, so "v14 · A B C" reads as the address (5 at a time, ‹ › slide the row); in Draw, the sketch
+         you're on (rename, new, saved ones), Mark up prototype and Copy image. A hairline, then the tools: the gallery and
+         Prototype / Draw / Comment on the left, the grip in the middle (drag to move, double-click to put it back), Comments on the right. -->
     <div class="dock" id="dock" role="toolbar" aria-label="proto">
-      <div class="dock-lead">
-        <button class="handle" id="dock-handle" title="Drag to move · double-click to put it back" aria-label="Move the bar"><i data-icon="grip-vertical"></i></button>
-        <a class="dbtn icon" href="/" title="All prototypes"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5.5" y="5.5" width="7" height="7" rx="1.5"/></svg><span class="sr">All prototypes</span></a>
-        <div class="modes" role="tablist" aria-label="Mode">
-          <span class="thumb" id="mode-thumb" aria-hidden="true"></span>
-          <button role="tab" id="mode-proto" aria-selected="true" title="Prototype (Shift D)" aria-label="Prototype"><i data-icon="mouse-pointer-2"></i><span>Prototype</span></button>
-          <button role="tab" id="mode-draw" aria-selected="false" title="Draw (Shift D)" aria-label="Draw"><i data-icon="pen-line"></i><span>Draw</span></button>
+      <div class="dock-top" id="dock-top">
+        <div class="group where-group" id="where-group" data-for="proto">
+          <button class="dbtn where" id="where" popovertarget="versions" title="Version: a saved moment. Your AI saves one each time it finishes. Click for every version and sketch.">
+            <span class="where-at" id="where-at"></span><i data-icon="chevron-down" class="chev"></i>
+          </button>
+          <span class="vr where-vr"></span>
+        </div>
+        <div class="group shelf" id="tabs" data-for="proto" role="group" aria-label="Options"></div>
+        <div class="group" data-for="draw">
+          <!-- The sketch: its name and whether it's saved; the menu renames it, starts a new one, opens a saved one. Sketches save themselves. -->
+          <button class="dbtn sk-btn" id="sketch-btn" popovertarget="sketch-menu" title="Rename, start a new sketch, or open a saved one">
+            <span class="sk-title" id="sketch-title">sketch-1</span><span class="sk-status" id="sketch-status"></span><i data-icon="chevron-down" class="chev"></i>
+          </button>
+          <button class="dbtn" id="sketch-shot"><i data-icon="image-plus"></i>Mark up prototype</button>
+          <button class="dbtn" id="sketch-copy" title="Copy as an image, to paste into any chat"><i data-icon="copy"></i>Copy image</button>
         </div>
       </div>
-      <div class="group" data-for="proto">
-        <span class="vr"></span>
-        <button class="dbtn where" id="where" popovertarget="versions" title="Version: a saved moment. Your AI saves one each time it finishes. Click for every version and sketch.">
-          <span class="where-at" id="where-at"></span><i data-icon="chevron-down" class="chev"></i>
-        </button>
-        <span class="vr" data-opts></span>
-      </div>
-      <div class="group shelf" id="tabs" data-for="proto" data-opts role="group" aria-label="Options"></div>
-      <div class="group" data-for="draw">
-        <span class="vr"></span>
-        <!-- The sketch: its name and whether it's saved; the menu renames it, starts a new one, opens a saved one. Sketches save themselves. -->
-        <button class="dbtn sk-btn" id="sketch-btn" popovertarget="sketch-menu" title="Rename, start a new sketch, or open a saved one">
-          <span class="sk-title" id="sketch-title">sketch-1</span><span class="sk-status" id="sketch-status"></span><i data-icon="chevron-down" class="chev"></i>
-        </button>
-        <button class="dbtn" id="sketch-shot"><i data-icon="image-plus"></i>Mark up prototype</button>
-        <button class="dbtn" id="sketch-copy" title="Copy as an image, to paste into any chat"><i data-icon="copy"></i>Copy image</button>
+      <div class="dock-tools">
+        <div class="dock-lead">
+          <a class="dbtn icon" href="/" title="All prototypes"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5.5" y="5.5" width="7" height="7" rx="1.5"/></svg><span class="sr">All prototypes</span></a>
+          <div class="modes" role="tablist" aria-label="Mode">
+            <span class="thumb" id="mode-thumb" aria-hidden="true"></span>
+            <button role="tab" id="mode-proto" aria-selected="true" title="Prototype (Shift D)" aria-label="Prototype"><i data-icon="mouse-pointer-2"></i><span>Prototype</span></button>
+            <button role="tab" id="mode-draw" aria-selected="false" title="Draw (Shift D)" aria-label="Draw"><i data-icon="pen-line"></i><span>Draw</span></button>
+            <button role="tab" id="mode-comment" aria-selected="false" title="Comment (C)" aria-label="Comment"><i data-icon="message-square"></i><span>Comment</span></button>
+          </div>
+        </div>
+        <button class="handle dock-grip" id="dock-handle" title="Drag to move · double-click to put it back" aria-label="Move the bar"><i data-icon="grip-horizontal"></i></button>
+        <div class="dock-end" id="dock-end">
+          <!-- Comments (proto-studio v23 A): the list, with Copy for AI. Shows once there are comments. -->
+          <div class="group" id="c-group" data-for="proto" hidden>
+            <button class="dbtn" id="c-btn" popovertarget="c-pop" title="Comments on this prototype"><i data-icon="message-square"></i><span class="c-lab">Comments</span><span class="count" id="c-count"></span></button>
+          </div>
+        </div>
       </div>
     </div>
     <!-- proto's panel: View, then DialKit (Share, then Tune), inside a bar proto controls. Collapses to one round bar; drag by the grip. -->
@@ -80,7 +91,20 @@
     </div>
   </div>
 
+  <!-- Comment mode: the element you point at, the pins, and the comment you're writing or reading. Over the prototype, under the bars. -->
+  <div class="c-layer" id="c-layer" aria-live="polite">
+    <div class="c-hl" id="c-hl" hidden><span></span></div>
+    <div id="c-pins"></div>
+    <div class="c-card" id="c-card" role="dialog" hidden></div>
+    <div class="c-banner" id="c-banner" hidden>Click anything to comment <button id="c-exit">Done <kbd class="key">esc</kbd></button></div>
+  </div>
+
   <!-- Popovers (native) -->
+  <div class="pop c-pop" popover id="c-pop" aria-label="Comments">
+    <div class="pop-head"><span><b>Comments</b> <span class="c-open" id="c-open"></span></span><button class="dbtn solid sm" id="c-copy" title="Copy the open comments as a prompt for your AI"><i data-icon="copy"></i>Copy for AI</button></div>
+    <div class="pop-scroll"><ul class="list c-list" id="c-list"></ul></div>
+    <p class="pop-note" id="c-note"></p>
+  </div>
   <div class="pop" popover id="versions" aria-label="Versions and sketches">
     <div class="pop-head"><span class="pop-title">{{TITLE}}</span><button class="link" id="copy-address">Copy address</button></div>
     <div class="pop-scroll"><ul class="list" id="vlist"></ul></div>
@@ -114,6 +138,7 @@
     <div class="keyrow"><span>Previous · next option</span><span class="keys"><kbd class="key"><i data-icon="arrow-left"></i></kbd><kbd class="key"><i data-icon="arrow-right"></i></kbd></span></div>
     <div class="keyrow"><span>Go to an option</span><span class="keys"><kbd class="key">1</kbd><span class="to">–</span><kbd class="key">9</kbd></span></div>
     <div class="keyrow"><span>Replay</span><span class="keys"><kbd class="key">R</kbd></span></div>
+    <div class="keyrow"><span>Comment</span><span class="keys"><kbd class="key">C</kbd></span></div>
     <div class="keyrow"><span>Prototype or Draw</span><span class="keys"><kbd class="key"><i data-icon="arrow-big-up"></i></kbd><kbd class="key">D</kbd></span></div>
     <div class="keyrow"><span>Hide the interface</span><span class="keys"><kbd class="key" data-mod><i data-icon="command"></i></kbd><kbd class="key">\</kbd></span></div>
     <div class="keyrow"><span>Save the sketch</span><span class="keys"><kbd class="key" data-mod><i data-icon="command"></i></kbd><kbd class="key">S</kbd></span></div>
@@ -132,6 +157,7 @@
   <script src="/__proto/studio/icons.js"></script>
   <script src="/__proto/studio/events.js"></script>
   <script src="/__proto/studio/shell.js"></script>
+  <script src="/__proto/studio/comments.js"></script>
   <script type="module" src="/__proto/studio/sketch.js"></script>
 </body>
 </html>

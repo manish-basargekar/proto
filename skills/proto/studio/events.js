@@ -43,7 +43,7 @@
   }
   if (!window.EventSource) return;
   const es = new EventSource("/__proto/events");
-  for (const type of ["change", "versions", "goto"]) es.addEventListener(type, (e) => fire(type, e.data));
+  for (const type of ["change", "versions", "goto", "comments"]) es.addEventListener(type, (e) => fire(type, e.data));
   es.onopen = () => fire("open");
   es.onerror = () => fire("error");
 })();
