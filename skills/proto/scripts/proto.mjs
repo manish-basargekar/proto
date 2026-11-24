@@ -648,7 +648,7 @@ async function startServer(ws, port) {
       if (m) {
         const slug = m[1];
         if (!exists(slug)) return send(404, "[]", TYPES[".json"]);
-        if (req.method !== "POST") return send(200, JSON.stringify(readComments(ws, slug)), TYPES[".json"]);
+        if (req.method !== "POST") return send(200, JSON.stringify(readComments(ws, slug).map((c) => ({ ...c, shot: fs.existsSync(commentShot(ws, slug, c.n)) ? commentShot(ws, slug, c.n) : null }))), TYPES[".json"]);
         const body = JSON.parse(await readBody(req));
         const list = readComments(ws, slug), clip = (v, k) => String(v == null ? "" : v).slice(0, k);
         if (body.action === "add") {
@@ -657,7 +657,7 @@ async function startServer(ws, port) {
           const at = Array.isArray(body.at) ? body.at.slice(0, 2).map((x) => Math.min(1, Math.max(0, +x || 0))) : null;
           const c = {
             n: Math.max(0, ...list.map((x) => x.n)) + 1, option: clip(body.option, 16) || null, version: clip(body.version, 16) || null, latest: !!body.latest,
-            selector: clip(body.selector, 800), label: clip(body.label, 160), at, frame: { w: Math.round(+body.frame?.w) || 1280, h: Math.round(+body.frame?.h) || 800 },
+            selector: clip(body.selector, 800), label: clip(body.label, 160), html: clip(body.html, 400), at, frame: { w: Math.round(+body.frame?.w) || 1280, h: Math.round(+body.frame?.h) || 800 },
             kind: body.kind === "new" ? "new" : "fix", note, status: "open", created: new Date().toISOString(),
           };
           list.push(c); writeComments(ws, slug, list);
@@ -1050,13 +1050,14 @@ async function main() {
       const open = list.filter((c) => c.status === "open"), all = sub === "--all";
       out(`${slug}: ${open.length} open, ${list.length - open.length} done`);
       for (const c of all ? list : open) {
-        out(`\n#${c.n} · ${c.status === "done" ? "done" : c.kind === "new" ? "New option" : "Fix here"} · ${commentAddress(slug, c)}`);
+        out(`\n#${c.n} · ${c.status === "done" ? "done" : c.kind === "new" ? "Try as an option" : "Change this"} · ${commentAddress(slug, c)}`);
         out(`  on: ${c.label} (${c.selector})`);
+        if (c.html) out(`  html: ${c.html}`);
         out(`  note: ${c.note}`);
         if (c.reply) out(`  reply: ${c.reply}`);
         if (fs.existsSync(commentShot(ws, slug, c.n))) out(`  screenshot: ${commentShot(ws, slug, c.n)}`);
       }
-      if (open.length) out(`\nFix here: change that option. New option: add an option with the change. Then check and save, and mark each one done: proto comments ${slug} done <n> "<what you did>"`);
+      if (open.length) out(`\nChange this: change that option itself. Try as an option: keep it, and add an option with the change. Then check and save, and mark each one done: proto comments ${slug} done <n> "<what you did>"`);
       if (!all && list.length > open.length) out(`Done ones: proto comments ${slug} --all`);
       return;
     }

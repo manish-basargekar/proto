@@ -1,6 +1,6 @@
 // proto studio: comments on elements (proto-studio v23 A · Pins).
 // Comment mode (C, or the third mode in the bottom bar): point at anything in the prototype, click, write a
-// note, mark it Fix here or New option. Each comment stays as a numbered pin where you clicked, on the
+// note, mark it Change this or Try as an option. Each comment stays as a numbered pin where you clicked, on the
 // address it was made on (pricing v3 B); the bar's Comments list carries Copy for AI. The AI reads them with
 // `proto comments <slug>` and marks each done with a reply, which shows on the comment.
 // Saved by the studio server in .proto/comments/<slug>.json, never in a version, a zip or a link.
@@ -11,12 +11,14 @@ const frame = $("frame"), layer = $("c-layer"), hl = $("c-hl"), pinsEl = $("c-pi
 const toast = (m) => (S.toast ? S.toast(m) : null);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const icon = (n) => (window.protoIcons ? window.protoIcons.svg(n) : "");
-const KIND = { fix: "Fix here", new: "New option" };
+const KIND = { fix: "Change this", new: "Try as an option" };
+// What each kind asks of the AI, shown under the switch while you write.
+const KIND_HINT = { fix: "Your AI changes this option. The old one stays in the previous version.", new: "Your AI keeps this option and adds one with the change, to compare." };
 const NAMES = { a: "Link", button: "Button", p: "Text", span: "Text", img: "Image", picture: "Image", svg: "Icon", input: "Field", textarea: "Field", select: "Menu", label: "Label",
   li: "List item", ul: "List", ol: "List", nav: "Navigation", header: "Header", footer: "Footer", main: "Main", section: "Section", article: "Article", aside: "Sidebar",
   form: "Form", table: "Table", tr: "Row", td: "Cell", th: "Cell", figure: "Figure", video: "Video", div: "Box", dialog: "Dialog" };
 
-let list = [], draft = null, openN = null, hoverEl = null, raf = 0, pending = null;
+let list = [], draft = null, openN = null, hoverEl = null, raf = 0, pending = null, ws = "";
 
 const doc = () => { try { return frame.contentDocument; } catch { return null; } };
 const same = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
@@ -111,7 +113,8 @@ function composer() {
   const v = S.version || "";
   return `<div class="c-head"><span class="on">${esc(describe(draft.el))} · ${esc([S.slug, v, S.option].filter(Boolean).join(" "))}</span><button class="dbtn icon" data-act="cancel" aria-label="Cancel">${icon("x")}</button></div>
     <textarea aria-label="Comment" placeholder="What should change?"></textarea>
-    <div class="seg" role="group" aria-label="Kind"><button data-kind="fix" aria-pressed="true" title="Your AI changes this option">Fix here</button><button data-kind="new" aria-pressed="false" title="Your AI adds an option with the change">New option</button></div>
+    <div class="seg" role="group" aria-label="Kind"><button data-kind="fix" aria-pressed="true">Change this</button><button data-kind="new" aria-pressed="false">Try as an option</button></div>
+    <p class="c-hint" id="c-hint">${KIND_HINT.fix}</p>
     <div class="c-row"><span class="hint">⌘↵</span><button class="dbtn" data-act="cancel">Cancel</button><button class="dbtn solid" data-act="post" disabled>Comment</button></div>`;
 }
 function tagOf(c, gone) {
@@ -155,20 +158,40 @@ async function api(body) {
 async function post() {
   const ta = card.querySelector("textarea"); if (!draft || !ta.value.trim()) return;
   const el = draft.el;
-  const c = await api({ action: "add", note: ta.value, kind: draft.kind, selector: selectorFor(el), label: describe(el), at: draft.at,
+  const c = await api({ action: "add", note: ta.value, kind: draft.kind, selector: selectorFor(el), label: describe(el), html: htmlOf(el), at: draft.at,
     option: S.option, version: S.version || S.latestVersion(), latest: !S.version, frame: { w: frame.clientWidth, h: frame.clientHeight } });
   if (!c) return;
   list.push(c); closeCard(); render();
   toast(`Comment ${c.n} added · ${KIND[c.kind]}`);
 }
+// Everything an AI in any chat needs to find each element: the file, the selector, the element's HTML, the screenshot.
 function copyText() {
-  const lines = openOnes().map((c, i) => `${i + 1}. [${KIND[c.kind]}] ${addressOf(c)} · ${c.label}: ${c.note}`);
-  return `My comments on ${S.slug} (proto). Fix here: change that option. New option: add an option with the change.\n${lines.join("\n")}\nRun proto comments ${S.slug} for the screenshots, then mark each one done.`;
+  const file = ws ? `${ws}/prototypes/${S.slug}/index.html` : `prototypes/${S.slug}/index.html`;
+  const items = openOnes().map((c) => [
+    `#${c.n} [${KIND[c.kind]}] ${addressOf(c)}`,
+    `   Element: ${c.label}`,
+    `   Selector: ${c.selector}`,
+    c.html ? `   HTML: ${c.html}` : "",
+    `   Note: ${c.note}`,
+    c.shot ? `   Screenshot: ${c.shot}` : "",
+  ].filter(Boolean).join("\n"));
+  return [
+    `My comments on ${S.slug}, a proto prototype. File: ${file}`,
+    "Change this: change that option itself. Try as an option: keep it, and add an option with the change. Each address is prototype, version, option.",
+    "", items.join("\n\n"), "",
+    `When each is done: proto comments ${S.slug} done <n> "<what you did>", for each of ${openOnes().map((c) => "#" + c.n).join(", ")}.`,
+  ].join("\n");
+}
+// The element as it is in the source: its opening tag and the start of its text.
+function htmlOf(el) {
+  const open = el.outerHTML.slice(0, el.outerHTML.indexOf(">") + 1).replace(/\s+/g, " ");
+  const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+  return (open.length > 200 ? open.slice(0, 199) + "…>" : open) + (text ? (text.length > 80 ? text.slice(0, 79) + "…" : text) : "");
 }
 
 card.addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.kind && draft) { draft.kind = b.dataset.kind; for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x === b)); return; }
+  if (b.dataset.kind && draft) { draft.kind = b.dataset.kind; for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x === b)); card.querySelector(".c-hint").textContent = KIND_HINT[draft.kind]; return; }
   const act = b.dataset.act;
   if (act === "cancel" || act === "close") return closeCard();
   if (act === "post") return post();
@@ -203,11 +226,13 @@ function render() {
   renderPins(); paint();
 }
 $("c-copy").addEventListener("click", async () => {
+  await load(); // screenshots finish a moment after each comment
   const n = openOnes().length;
   try { await navigator.clipboard.writeText(copyText()); toast(`Copied ${n} open comment${n === 1 ? "" : "s"}. Paste them to your AI.`); }
   catch { toast("Couldn't copy. Try again."); }
 });
 
+fetch("/__proto/api/workspace").then((r) => r.json()).then((d) => (ws = d.path || "")).catch(() => {});
 async function load() {
   const r = await fetch(`/__proto/api/comments/${S.slug}`).catch(() => null);
   list = r && r.ok ? await r.json() : [];

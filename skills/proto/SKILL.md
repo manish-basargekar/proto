@@ -69,7 +69,7 @@ Follow `references/brief.md`. Ask until the brief is clear, write `BRIEF.md`, re
 - "Compare v2 and v4": give both addresses and links.
 - "Use my values": `proto tune <slug>`, write them in (`references/tune.md`), save.
 - "Use my sketch", "see my mark-up": `proto sketches <slug>`, then open and look at each image. A mark-up is a screenshot of an address with the user's drawing on top: every circle, arrow and note is a change request. A sketch is a layout idea: build to its structure, not its wobble. Read the listed text exactly. Reply with each note and what you did about it.
-- "See my comments", "fix my comments": `proto comments <slug>`, then look at each screenshot. Each comment is on one element at an address. **Fix here** is a Change to that option; **New option** is More: add an option with the change. Check and save, then mark each one done with a one-line reply. Reply to the user with each comment and what you did.
+- "See my comments", "fix my comments": `proto comments <slug>`, then look at each screenshot. Each comment is on one element at an address. **Change this** is a Change to that option; **Try as an option** is More: keep it, and add an option with the change. Check and save, then mark each one done with a one-line reply. Reply to the user with each comment and what you did.
 - When a change is about one thing on the page, suggest the user comment on it (C in the studio). When a layout is hard to put into words, suggest they sketch it (Draw, Shift D) or mark up what they see (Mark up prototype, in Draw).
 - A choice between options: record it in `DECISIONS.md` (`references/explore.md`).
 
