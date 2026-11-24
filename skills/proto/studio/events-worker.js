@@ -6,7 +6,7 @@ const send = (msg) => { for (const p of ports) p.postMessage(msg); };
 
 function connect() {
   es = new EventSource("/__proto/events");
-  for (const type of ["change", "versions"]) es.addEventListener(type, (e) => send({ type, data: e.data }));
+  for (const type of ["change", "versions", "goto"]) es.addEventListener(type, (e) => send({ type, data: e.data }));
   es.onopen = () => { state = "open"; send({ type: "open" }); };
   es.onerror = () => { state = "error"; send({ type: "error" }); };
 }

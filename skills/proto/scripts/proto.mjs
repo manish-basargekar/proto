@@ -460,7 +460,7 @@ function aliveServer(ws) {
 }
 
 async function startServer(ws, port) {
-  const clients = new Set();
+  const clients = new Set(), gotos = new Map();
   const studio = await import(pathToFileURL(path.join(SKILL_DIR, "scripts", "studio.mjs")).href);
   const STUDIO_DIR = path.join(SKILL_DIR, "studio");
   const page = (name) => fs.readFileSync(path.join(STUDIO_DIR, name), "utf8");
@@ -503,6 +503,26 @@ async function startServer(ws, port) {
         res.end(body);
       };
       const exists = (slug) => slugOk(slug) && fs.existsSync(path.join(ws, "prototypes", slug));
+
+      // Reuse an open studio tab: `proto open` asks the tabs to go somewhere (goto); the first tab to claim
+      // it does, and the command opens a new tab only when none does.
+      if (p === "/__proto/api/goto" && req.method === "POST") {
+        const to = url.searchParams.get("path") || "/";
+        if (!/^\/[a-z0-9/_-]*$/i.test(to)) return send(400, "{}", TYPES[".json"]);
+        const id = crypto.randomBytes(6).toString("hex");
+        const won = await new Promise((resolve) => {
+          const t = setTimeout(() => { gotos.delete(id); resolve(false); }, clients.size ? 900 : 0);
+          gotos.set(id, () => { clearTimeout(t); gotos.delete(id); resolve(true); });
+          emit("goto", { id, path: to });
+        });
+        return send(200, JSON.stringify({ reused: won }), TYPES[".json"]);
+      }
+      const cm = p.match(/^\/__proto\/api\/claim\/([0-9a-f]+)$/);
+      if (cm && req.method === "POST") {
+        const claim = gotos.get(cm[1]);
+        if (claim) claim();
+        return send(200, JSON.stringify({ won: !!claim }), TYPES[".json"]);
+      }
 
       if (p === "/__proto/events") {
         res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
@@ -687,6 +707,38 @@ async function ensureServer(ws) {
     if (s) return s;
   }
   fail(`the studio server didn't start. See ${log}, or run \`proto.mjs serve\` to see why.`);
+}
+
+// macOS: bring the browser tab showing the studio to the front. Only browsers that are running are asked, one
+// at a time (naming one that isn't installed would make macOS ask where it is). macOS asks the designer for
+// permission the first time; if refused, the tab still shows the prototype, it just doesn't come forward.
+function bringTabForward(base) {
+  if (process.platform !== "darwin") return;
+  const ps = spawnSync("ps", ["-Ao", "comm"], { encoding: "utf8" }).stdout || "";
+  const running = (app) => ps.split("\n").some((l) => l.trim().endsWith(`/${app}.app/Contents/MacOS/${app}`));
+  const find = (app, select) => `tell application "${app}"
+  repeat with w in windows
+    set i to 0
+    repeat with t in tabs of w
+      set i to i + 1
+      if URL of t starts with "${base}/" then
+        ${select}
+        set index of w to 1
+        activate
+        return "ok"
+      end if
+    end repeat
+  end repeat
+end tell`;
+  const browsers = [
+    ...["Google Chrome", "Arc", "Brave Browser", "Microsoft Edge", "Chromium"].map((app) => [app, find(app, "set active tab index of w to i")]),
+    ["Safari", find("Safari", "set current tab of w to t")],
+  ];
+  for (const [app, script] of browsers) {
+    if (!running(app)) continue;
+    const r = spawnSync("osascript", ["-e", script], { encoding: "utf8", timeout: 4000 });
+    if ((r.stdout || "").trim() === "ok") return;
+  }
 }
 
 function openInBrowser(url) {
@@ -954,8 +1006,18 @@ async function main() {
       const brandTab = args.includes("--brand");
       const slug = args.find((a) => !a.startsWith("--"));
       if (slug && !fs.existsSync(path.join(ws, "prototypes", slug))) fail(`no prototype called "${slug}".`);
-      const url = s.url + (brandTab ? "/styles" : slug ? `/p/${slug}` : "/");
-      if (cmd === "open") openInBrowser(url);
+      const where = brandTab ? "/styles" : slug ? `/p/${slug}` : "/";
+      const url = s.url + where;
+      if (cmd === "open") {
+        // An open proto tab takes it (and comes to the front on a Mac); a new tab only when none is open.
+        let reused = false;
+        try { reused = (await (await fetch(`${s.url}/__proto/api/goto?path=${encodeURIComponent(where)}`, { method: "POST" })).json()).reused; } catch {}
+        if (reused) bringTabForward(s.url);
+        else openInBrowser(url);
+        out(url);
+        if (reused) out("Shown in the proto tab that was already open.");
+        return;
+      }
       out(url);
       return;
     }

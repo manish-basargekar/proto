@@ -58,7 +58,7 @@ Follow `references/brief.md`. Ask until the brief is clear, write `BRIEF.md`, re
 ### 4. Check, save, show
 1. `proto check <slug>` until it passes. `proto shots <slug>` and look at every shot (`references/verify.md`).
 2. `proto save <slug> "<what changed, in the user's words>"`. Every round the user might come back to is a version.
-3. `proto open <slug>`. Reply with what you made, the address, and one line on what to try ("press 1–3 to flip options, R to replay"). Keep it short.
+3. `proto open <slug>`. Open the studio only this way, never with another command or tool: it shows the prototype in the proto tab the user already has open and opens a new tab only when there is none. Reply with what you made, the address, and one line on what to try ("press 1–3 to flip options, R to replay"). Keep it short.
 
 ### 5. Iterate
 - "Go back to v2": `proto restore <slug> v2`.
