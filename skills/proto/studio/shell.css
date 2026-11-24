@@ -292,7 +292,7 @@ body[data-chrome="none"] .c-layer,body[data-mode="draw"] .c-layer{display:none}
 .c-card textarea:focus{outline:none;box-shadow:inset 0 0 0 1px var(--s-text)}
 .c-card textarea::placeholder{color:var(--s-faint)}
 .c-card .seg button[data-kind="new"][aria-pressed="true"]{background:var(--s-new);color:var(--s-new-text)}
-.c-hint{margin-top:-4px;color:var(--s-muted);font-size:12px;line-height:1.4}
+.c-hint{margin-top:-6px;color:var(--s-muted);font-size:11px;line-height:1.35}
 .c-row{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .c-row .hint{margin-right:auto;color:var(--s-faint);font:400 11px/1 var(--s-mono)}
 .c-card .dbtn{height:30px}
@@ -310,6 +310,7 @@ body[data-chrome="none"] .c-layer,body[data-mode="draw"] .c-layer{display:none}
 .c-banner button{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 5px 0 8px;border-radius:999px}
 @media (hover:hover){.c-banner button:hover{background:rgba(255,255,255,.16)}}
 .c-banner .key{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+.c-alt{display:inline-flex;align-items:center;gap:4px;padding-left:10px;border-left:1px solid rgba(255,255,255,.24);font-weight:400;opacity:.85}
 .count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--s-active);color:var(--s-text);font:500 11px/1 var(--s-mono)}
 .c-pop{width:360px}
 .c-pop .pop-head{height:36px;color:var(--s-text)}
@@ -326,4 +327,4 @@ body[data-chrome="none"] .c-layer,body[data-mode="draw"] .c-layer{display:none}
 .c-list .c-note{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .c-list .isdone .c-note{color:var(--s-muted)}
 @media (prefers-reduced-motion:reduce){.c-hl,.c-pin{transition:none}.c-card,.c-banner{animation:none}}
-@media (max-width:720px){.c-lab{display:none}.c-pop{width:calc(100vw - 16px)}.c-banner{top:auto;bottom:120px}}
+@media (max-width:720px){.c-lab{display:none}.c-pop{width:calc(100vw - 16px)}.c-banner{top:auto;bottom:120px}.c-alt{display:none}}

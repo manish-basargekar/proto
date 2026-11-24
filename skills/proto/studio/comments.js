@@ -34,6 +34,22 @@ function pick(t) {
   if (t === d.documentElement || t === d.body) return null;
   return t.closest("svg") && t.closest("svg") !== t ? t.closest("svg") : t;
 }
+// Alt: the innermost element with something in it, looking through overlays such as a card's stretched link
+// (an empty <a> laid over the whole card) to the text, image or field underneath.
+const MEDIA = /^(img|svg|video|canvas|picture|input|textarea|select|iframe)$/i;
+function innermost(x, y) {
+  const d = doc(); if (!d) return null;
+  for (const el of d.elementsFromPoint(x, y)) {
+    if (el === d.documentElement || el === d.body) break;
+    const svg = el.closest("svg");
+    if (svg) return svg;
+    if (MEDIA.test(el.tagName) || (el.textContent || "").trim()) return el;
+  }
+  return null;
+}
+let pointer = null; // the last point in the prototype, to re-aim when Alt goes down or up
+const target = (t, x, y, alt) => (alt && innermost(x, y)) || pick(t);
+function reaim(alt) { if (S.commenting && !draft && pointer) hoverEl = target(pointer.t, pointer.x, pointer.y, alt); }
 function describe(el) {
   const tag = el.tagName.toLowerCase();
   const kind = /^h[1-6]$/.test(tag) ? "Heading" : NAMES[tag] || tag;
@@ -248,9 +264,10 @@ function attach() {
   const style = d.createElement("style"); style.id = "proto-comment-style"; style.textContent = "*{cursor:crosshair!important}";
   const block = (e) => { if (S.commenting) { e.preventDefault(); e.stopPropagation(); } };
   for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "dblclick", "contextmenu", "submit"]) d.addEventListener(t, block, true);
-  d.addEventListener("click", (e) => { if (!S.commenting) return; e.preventDefault(); e.stopPropagation(); const el = pick(e.target); if (el) start(el, e); }, true);
-  d.addEventListener("pointermove", (e) => { if (S.commenting && !draft) hoverEl = pick(e.target); }, true);
-  d.documentElement.addEventListener("pointerleave", () => { hoverEl = null; });
+  d.addEventListener("click", (e) => { if (!S.commenting) return; e.preventDefault(); e.stopPropagation(); const el = target(e.target, e.clientX, e.clientY, e.altKey); if (el) start(el, e); }, true);
+  d.addEventListener("pointermove", (e) => { pointer = { t: e.target, x: e.clientX, y: e.clientY }; if (S.commenting && !draft) hoverEl = target(e.target, e.clientX, e.clientY, e.altKey); }, true);
+  d.documentElement.addEventListener("pointerleave", () => { hoverEl = null; pointer = null; });
+  for (const w of [d, document]) for (const t of ["keydown", "keyup"]) w.addEventListener(t, (e) => { if (e.key === "Alt") reaim(t === "keydown"); }, true);
   d.__protoCommentStyle = style;
   syncStyle();
 }

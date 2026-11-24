@@ -465,6 +465,7 @@ function load() { frame.src = frameUrl(); syncChrome(); }
 // Few shortcuts, borrowed from design tools: arrows step through options and R restarts (Figma's prototype view),
 // Shift+D switches to Draw (Figma Draw), Cmd+\\ hides the interface (Figma). Everything else is a button.
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll(".key[data-mod]")) k.textContent = "Ctrl";
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll(".key[data-alt]")) k.textContent = "Alt";
 function switchMode() { $(S.mode === "draw" ? "mode-proto" : "mode-draw").click(); }
 function handleKey(key, { shift = false, cmd = false } = {}) {
   if (cmd) { if (key !== "\\") return false; toggleChrome("none"); return true; }
