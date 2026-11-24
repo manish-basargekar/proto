@@ -101,6 +101,10 @@ function dirtyPaths(ws) {
   return raw.split("\0").filter((l) => l.length > 3).map((l) => l.slice(3)).filter((f) => !f.endsWith("/tune.json") && !f.includes("/sketches/"));
 }
 
+// Unsaved means the design changed. Notes (.md) are saved with the next version but don't count.
+const isDesign = (f) => !f.endsWith(".md");
+function unsavedDesign(ws, slug) { return dirtyPaths(ws).filter((p) => p.startsWith(`prototypes/${slug}/`) && isDesign(p)); }
+
 function protoDirFor(ws, slug) {
   if (slug === "brand") return path.join(ws, "brand");
   return path.join(ws, "prototypes", slug);
@@ -139,11 +143,14 @@ function listPrototypes(ws) {
       const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const full = path.join(d, f.name); if (f.isDirectory()) walk(full); else newest = Math.max(newest, fs.statSync(full).mtimeMs); } };
       walk(path.join(dir, slug));
       const versions = tags[slug] || [];
+      const changed = dirty.filter((p) => p.startsWith(`prototypes/${slug}/`) && isDesign(p));
+      // When the design last changed without a save: the studio shows "Editing…" while it's recent.
+      const edited = Math.max(0, ...changed.map((p) => { try { return fs.statSync(path.join(ws, p)).mtimeMs; } catch { return 0; } }));
       return {
         slug, title: meta.title || titleFromSlug(slug), brief: meta.brief || "",
         created: meta.created || stat.birthtime.toISOString(),
         modified: new Date(newest).toISOString(),
-        versions, unsaved: dirty.some((p) => p.startsWith(`prototypes/${slug}/`)),
+        versions, unsaved: changed.length > 0, edited: edited ? new Date(edited).toISOString() : null,
       };
     })
     .sort((a, b) => ((b.versions[0]?.date || b.modified) > (a.versions[0]?.date || a.modified) ? 1 : -1));
@@ -254,7 +261,7 @@ function pickVersion(ws, slug, versionArg) {
   }
   const v = versions[0];
   if (!v) throw new UserError(`${slug} has no saved version yet. Save it first: proto.mjs save ${slug} "<what it is>"`, 2);
-  if (dirtyPaths(ws).some((p) => p.startsWith(`prototypes/${slug}/`)))
+  if (unsavedDesign(ws, slug).length)
     throw new UserError(`${slug} has unsaved changes since ${v.version}. Save first (proto.mjs save ${slug} "<what changed>") or pass a version.`, 2);
   return v;
 }
@@ -556,6 +563,12 @@ async function startServer(ws, port) {
         const item = listPrototypes(ws).find((x) => x.slug === m[1]);
         return send(200, JSON.stringify({ ...item, themes: brandThemes(ws) }), TYPES[".json"]);
       }
+      m = p.match(/^\/__proto\/api\/save\/([a-z0-9-]+)$/);
+      if (m && req.method === "POST") {
+        if (!exists(m[1])) return send(404, "{}", TYPES[".json"]);
+        if (!unsavedDesign(ws, m[1]).length) return send(409, JSON.stringify({ error: "Nothing to save." }), TYPES[".json"]);
+        return send(200, JSON.stringify(save(ws, m[1], "Saved from the studio")), TYPES[".json"]);
+      }
       m = p.match(/^\/__proto\/api\/tune\/([a-z0-9-]+)$/);
       if (m && req.method === "POST") {
         if (!exists(m[1])) return send(404, "{}", TYPES[".json"]);
@@ -788,7 +801,7 @@ async function hook(event) {
   if (event === "stop") {
     if (input.stop_hook_active) return;
     const recent = Date.now() - 3 * 3600 * 1000;
-    const unsaved = listPrototypes(ws).filter((p) => p.unsaved && new Date(p.modified).getTime() > recent).map((p) => p.slug);
+    const unsaved = listPrototypes(ws).filter((p) => p.unsaved && new Date(p.edited).getTime() > recent).map((p) => p.slug);
     if (!unsaved.length) return;
     process.stderr.write(`Before finishing: ${unsaved.join(", ")} ${unsaved.length === 1 ? "has" : "have"} unsaved changes. For each: run proto check <slug> until it passes, then proto save <slug> "<what changed>". If the user asked you not to save, say so and stop.\n`);
     process.exit(2);

@@ -45,7 +45,6 @@
         <span class="vr" data-opts></span>
       </div>
       <div class="group shelf" id="tabs" data-for="proto" data-opts role="group" aria-label="Options"></div>
-      <button class="dbtn icon" id="replay" title="Replay (R)" aria-label="Replay" data-for="proto"><i data-icon="rotate-ccw"></i></button>
       <div class="group" data-for="draw">
         <span class="vr"></span>
         <!-- The sketch: its name and whether it's saved; the menu renames it, starts a new one, opens a saved one. Sketches save themselves. -->
@@ -85,6 +84,7 @@
   <div class="pop" popover id="versions" aria-label="Versions and sketches">
     <div class="pop-head"><span class="pop-title">{{TITLE}}</span><button class="link" id="copy-address">Copy address</button></div>
     <div class="pop-scroll"><ul class="list" id="vlist"></ul></div>
+    <div class="pop-head save-row" id="save-row" hidden><span>Not a version yet. Your AI saves one when it finishes.</span><button class="link" id="save-now">Save</button></div>
     <div class="rule" id="sketches-rule" hidden></div>
     <div class="pop-head" id="sketches-head" hidden><span>Sketches</span></div>
     <ul class="list" id="slist"></ul>

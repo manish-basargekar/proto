@@ -68,7 +68,7 @@ export function fileChecks(ws, slug) {
   if (/data-variant=/.test(html)) add("options", "Options use data-variant. Use data-option, data-name and data-note (references/explore.md).");
   for (const m of html.matchAll(/<[a-z][^>]*\sdata-option="([^"]*)"[^>]*>/gi)) {
     const tag = m[0];
-    if (!/\sdata-name="[^"]+"/.test(tag) && m[1] !== "Now") add("options", `Option ${m[1]} has no data-name`);
+    if (!/\sdata-name="[^"]+"/.test(tag) && !["Now", "Live"].includes(m[1])) add("options", `Option ${m[1]} has no data-name`);
     if (!/\sdata-note="[^"]+"/.test(tag)) add("options", `Option ${m[1]} has no data-note (what it is, when it wins, its cost)`);
   }
   const tune = html.match(/<script[^>]*id="proto-tune"[^>]*>([\s\S]*?)<\/script>/i);

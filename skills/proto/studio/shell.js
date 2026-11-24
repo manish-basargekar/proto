@@ -40,15 +40,24 @@ const closePops = () => { for (const p of document.querySelectorAll("[popover]")
 function syncChrome() {
   const v = shownVersion();
   // Just the version: the option is the highlighted tab beside it, the prototype's name heads the menu.
-  $("where-at").textContent = v || (info.unsaved && !S.version ? "Unsaved" : "Not saved");
+  // Unsaved: the design changed since the last version. "Editing…" while the files are still changing.
+  const last = (info.versions[0] || {}).version;
+  const busy = info.unsaved && info.edited && Date.now() - new Date(info.edited) < EDITING_MS;
+  $("where-at").textContent = v || (busy ? "Editing…" : info.unsaved && last ? last + " + edits" : "Not saved");
+  clearTimeout(syncChrome.t);
+  if (busy) syncChrome.t = setTimeout(syncChrome, EDITING_MS - (Date.now() - new Date(info.edited)) + 50);
   history.replaceState(null, "", pageUrl());
   for (const b of document.querySelectorAll("#vlist button")) b.setAttribute("aria-current", String(b.dataset.v === (S.version || (info.unsaved ? "now" : (info.versions[0] || {}).version))));
 }
 
+const EDITING_MS = 60e3;
 function renderVersions() {
   const ul = $("vlist"); ul.replaceChildren();
   const rows = [];
-  if (info.unsaved) rows.push({ id: "now", target: null, n: "●", label: "Unsaved changes", when: "", warn: true });
+  const last = (info.versions[0] || {}).version, next = "v" + ((info.versions[0] || { n: 0 }).n + 1);
+  if (info.unsaved) rows.push({ id: "now", target: null, n: "●", label: last ? `Edits since ${last}` : "Not saved yet", when: ago(info.edited || info.modified), warn: true });
+  $("save-row").hidden = !info.unsaved;
+  $("save-now").textContent = "Save as " + next;
   info.versions.forEach((x, i) => rows.push({ id: x.version, target: i === 0 && !info.unsaved ? null : x.version, n: x.version, label: x.label, when: ago(x.date) }));
   if (!rows.length) rows.push({ id: "now", target: null, n: "", label: "Not saved yet", when: "" });
   for (const r of rows) {
@@ -62,6 +71,13 @@ function renderVersions() {
   }
   syncChrome();
 }
+
+$("save-now").addEventListener("click", async () => {
+  const r = await fetch(`/__proto/api/save/${S.slug}`, { method: "POST" }).then((x) => x.json()).catch(() => ({ error: "Couldn't save." }));
+  if (r.error) return toast(r.error);
+  toast("Saved as " + r.version);
+  S.version = null; await fetchInfo(); load();
+});
 
 async function fetchInfo() {
   info = await (await fetch(`/__proto/api/p/${S.slug}`)).json();
@@ -154,7 +170,6 @@ addEventListener("resize", () => {
   if (shownCount() !== shownWas) { shownWas = shownCount(); optSig = ""; lastCur = -1; renderTabs(); } else layoutOptions(false);
 });
 document.fonts && document.fonts.ready.then(() => layoutOptions(false));
-$("replay").addEventListener("click", () => { const p = proto(); if (p) p.replay(); });
 
 // ---------- view ----------
 // Full screen, or a square frame at the real size, shrunk to fit between the top bars and the bottom bar.

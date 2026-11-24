@@ -21,7 +21,7 @@
     if (latest) zip.setAttribute("download", ""); else zip.setAttribute("aria-disabled", "true");
     menu.append(item(link, icon("arrow-up-right"), "Open"), zip, el("hr"),
       el("div", { class: "mh" }, p.versions.length ? plural(p.versions.length, "version") : "Versions"));
-    if (p.unsaved && latest) menu.append(item(link, el("span", { class: "vn warn" }, "Now"), el("span", { class: "lab" }, "Unsaved changes")));
+    if (p.unsaved && latest) menu.append(item(link, el("span", { class: "vn warn" }, "●"), el("span", { class: "lab" }, `Edits since ${latest.version}`)));
     if (!p.versions.length) menu.append(el("p", { class: "note" }, "Not saved yet. Ask your AI to save a version."));
     for (const v of p.versions)
       menu.append(item(`/p/${p.slug}/${v.version}`, el("span", { class: "vn" }, v.version), el("span", { class: "lab", title: v.label }, v.label), el("small", {}, ago(v.date, true))));

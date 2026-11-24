@@ -20,7 +20,7 @@ Mark each line keep / change / drop.
 |---|---|---|---|
 | 2.1 | Prototype before touching the real thing. | You | skill |
 | 2.2 | Options are labelled **letter + name**: "A · Quiet", "B · Editorial". Letters stay stable across rounds (new ones get the next letter), so "go with D" always means the same thing. | You (overrides Emil's "never A/B/C") | runtime + skill |
-| 2.3 | When something already exists, option **"Now"** shows it as the baseline, with an honest caption of what's wrong with it. | You | skill |
+| 2.3 | When something already exists in the real product, option **"Live"** shows it as the baseline, with an honest caption of what's wrong with it. | You | skill |
 | 2.4 | Every option has a one-line caption: what it is, when it wins, its cost. Shown in the toolbar. | You, Emil | runtime + check |
 | 2.5 | Default 3 options; **no cap**. "More" adds letters and never drops the existing ones unless asked. | You (A–T scrubber round) | skill |
 | 2.6 | Diverge on **one named axis** per round; hold everything else fixed. Two options differing only in colour or copy are one option. | You, Emil | skill |

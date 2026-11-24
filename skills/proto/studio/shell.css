@@ -138,6 +138,8 @@ body[data-chrome="none"] .chrome{display:none}
 @starting-style{.pop:popover-open{opacity:0;transform:scale(.98)}}
 #versions{width:340px}
 .pop-head{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 10px;font-size:12px;color:var(--s-muted)}
+.save-row{height:auto;gap:12px;padding:6px 10px;border-top:1px solid var(--s-border)}
+.save-row #save-now{color:var(--s-text);font-weight:500;flex:none}
 .link{font-size:12px;color:var(--s-muted);height:24px;padding:0 8px;margin-right:-8px;border-radius:999px;display:inline-flex;align-items:center}
 @media (hover:hover){.link:hover{background:var(--s-hover);color:var(--s-text)}}
 .pop-scroll{max-height:min(46vh,360px);overflow:auto}
