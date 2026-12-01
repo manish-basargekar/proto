@@ -6,6 +6,11 @@
 const S = window.__protoStudio;
 const $ = (id) => document.getElementById(id);
 const frame = $("frame"), wrap = $("wrap"), dock = $("dock");
+// Motion speed and Appearance are behind flags (proto.mjs flag motion on, flag appearance on). Off, the studio
+// plays at 1× and is always dark, and a stored "light" is forgotten so the gallery and Brand pages are dark too.
+const FLAG = (name) => !!(S.flags && S.flags[name]);
+$("f-motion").hidden = !FLAG("motion");
+if (!FLAG("appearance")) { $("f-appearance").hidden = $("ui-rule").hidden = true; document.documentElement.dataset.ui = "dark"; try { localStorage.removeItem("proto:ui"); } catch {} }
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem("proto:" + k); localStorage.setItem("proto:" + k, v); } catch {} };
 const SIZES = { full: null, desktop: [1280, 800], tablet: [834, 1112], phone: [390, 844] };
 let info = { versions: [], unsaved: false, themes: [] };

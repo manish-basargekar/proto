@@ -43,7 +43,11 @@ function git(ws, args, opts = {}) {
 }
 
 // Flags: unfinished features, off until turned on for this computer (proto.mjs flag <name> on).
-const FLAGS = { share: "Share link: publish a saved version to Cloudflare (a static Worker per version)" };
+const FLAGS = {
+  share: "Share link: publish a saved version to Cloudflare (a static Worker per version)",
+  motion: "Motion in the studio's View: play the prototype at 1×, ¼× or 0.1× speed",
+  appearance: "Appearance in the studio's View: a dark or light studio (off: always dark)",
+};
 const flagOn = (name) => !!(readJSON(CONFIG_FILE, {}).flags || {})[name];
 
 function slugOk(slug) { return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug || "") && slug !== "brand"; }
@@ -734,7 +738,7 @@ async function startServer(ws, port) {
         const [, slug, version, option] = m;
         if (!exists(slug)) return send(404, page("not-found.html"));
         const meta = readJSON(path.join(ws, "prototypes", slug, "proto.json"), {});
-        const state = { slug, version: version ? version.toLowerCase() : null, option: option ? option.toUpperCase() : null, flags: { share: flagOn("share") } };
+        const state = { slug, version: version ? version.toLowerCase() : null, option: option ? option.toUpperCase() : null, flags: { share: flagOn("share"), motion: flagOn("motion"), appearance: flagOn("appearance") } };
         return send(200, page("shell.html").split("{{TITLE}}").join(escapeHtml(meta.title || titleFromSlug(slug))).split("{{STATE}}").join(JSON.stringify(state).replace(/</g, "\\u003c")));
       }
 
@@ -1113,7 +1117,7 @@ async function main() {
     case "flag": case "flags": {
       const [name, value] = args;
       const cfg = readJSON(CONFIG_FILE, {});
-      if (!name) { for (const [k, d] of Object.entries(FLAGS)) out(`${(cfg.flags || {})[k] ? "on " : "off"}  ${k}  ${d}`); return; }
+      if (!name) { for (const [k, d] of Object.entries(FLAGS)) out(`${(cfg.flags || {})[k] ? "on " : "off"}  ${k.padEnd(Math.max(...Object.keys(FLAGS).map((x) => x.length)))}  ${d}`); return; }
       if (!FLAGS[name]) fail(`no flag called ${name}. Flags: ${Object.keys(FLAGS).join(", ")}`);
       if (!["on", "off"].includes(value)) fail(`proto.mjs flag ${name} on|off`);
       writeJSON(CONFIG_FILE, { ...cfg, flags: { ...(cfg.flags || {}), [name]: value === "on" } });
