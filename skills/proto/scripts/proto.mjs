@@ -43,7 +43,7 @@ function git(ws, args, opts = {}) {
 }
 
 // Flags: unfinished features, off until turned on for this computer (proto.mjs flag <name> on).
-const FLAGS = { share: "Share link: publish a saved version to Cloudflare Pages" };
+const FLAGS = { share: "Share link: publish a saved version to Cloudflare (a static Worker per version)" };
 const flagOn = (name) => !!(readJSON(CONFIG_FILE, {}).flags || {})[name];
 
 function slugOk(slug) { return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug || "") && slug !== "brand"; }
@@ -331,8 +331,11 @@ function buildZip(ws, slug, versionArg) {
 // ---------- share: publish a saved version to a link ----------
 // The share button and `proto share` don't know where a link is hosted: a publisher does. Each publisher has
 // status() (ready? signed in as whom? where to?) and publish() (put this folder online, return its link).
-// Today: Cloudflare Pages on the designer's own Cloudflare login, into their own account or a team account
-// they're a member of (`proto sharing account <id>`). A hosted publisher can join PUBLISHERS later.
+// Today: Cloudflare on the designer's own Cloudflare login, into their own account or a team account
+// they're a member of (`proto sharing account <id>`). Each shared version is its own static Worker with its
+// own workers.dev link. (It used Pages; Wrangler 4.16x quietly turns `pages` commands into Workers deploys
+// with a guessed config, which broke sharing, so it now deploys Workers itself.) A hosted publisher can
+// join PUBLISHERS later.
 // Links are public: anyone with the URL can open them. A version shared twice keeps its first link.
 
 function runCmd(cmd, args, opts = {}) {
@@ -360,16 +363,20 @@ function sharerHandle() {
 const shareConfig = () => ({ via: "cloudflare", ...(readJSON(CONFIG_FILE, {}).share || {}) });
 function saveShareConfig(share) { writeJSON(CONFIG_FILE, { ...readJSON(CONFIG_FILE, {}), share }); }
 
+// Signed out, as opposed to signed in with a warning (Wrangler's "missing some expected OAuth scopes" warning
+// also says "run `wrangler login`", which used to read as signed out).
+const signedOut = (out) => !/You are logged in/i.test(out) && /not authenticated|not logged in|wrangler login|CLOUDFLARE_API_TOKEN|Authentication error/i.test(out);
+
 const cloudflare = {
-  label: "Cloudflare Pages",
-  run(args, cfg) {
+  label: "Cloudflare",
+  run(args, cfg, cwd) {
     const env = { ...process.env, CI: "true", WRANGLER_SEND_METRICS: "false" };
     if (cfg.account) env.CLOUDFLARE_ACCOUNT_ID = cfg.account;
     const [cmd, pre] = wranglerCmd();
-    return runCmd(cmd, [...pre, ...args], { env, cwd: os.tmpdir() });
+    return runCmd(cmd, [...pre, ...args], { env, cwd: cwd || os.tmpdir() });
   },
   problem(out, cfg) {
-    if (/not authenticated|wrangler login|not logged in|CLOUDFLARE_API_TOKEN|Authentication error/i.test(out))
+    if (signedOut(out))
       return "Sign in to Cloudflare once: run `npx wrangler login` in Terminal (it opens the browser), then share again.";
     if (/more than one account/i.test(out))
       return "Your Cloudflare login can publish to more than one account. Pick one: `proto sharing` lists them.";
@@ -383,7 +390,7 @@ const cloudflare = {
     const r = await this.run(["whoami"], {});
     const out = r.out;
     if (r.code === 127) return { ready: false, problem: "Node's npx is missing, so Cloudflare's tool (wrangler) can't run. Install Node from nodejs.org." };
-    if (/not authenticated|wrangler login/i.test(out)) return { ready: false, signedIn: false, problem: this.problem(out, cfg) };
+    if (signedOut(out)) return { ready: false, signedIn: false, problem: this.problem(out, cfg) };
     const email = (out.match(/email ([^\s!.]+@[^\s!]+?)[.!]?\s/i) || [])[1] || null;
     const accounts = [...out.matchAll(/│\s*([^│\n]+?)\s*│\s*([0-9a-f]{32})\s*│/g)].map((m) => ({ name: m[1], id: m[2] }));
     if (r.code) return { ready: false, signedIn: !!email, email, accounts, problem: this.problem(out, cfg) };
@@ -393,29 +400,32 @@ const cloudflare = {
     else if (!to) problem = "Your Cloudflare login can publish to more than one account. Pick one: proto sharing account <id>.";
     return { ready: !problem, signedIn: true, email, accounts, to, team: !!cfg.account, problem };
   },
-  // One Pages project per designer per account; each shared version is a branch deploy with its own URL.
+  // One name per designer per account; each shared version deploys as its own static Worker, named
+  // <name>-<slug>-<version>, so every version keeps its own link.
   async publish(cfg, { dir, branch, message }) {
     const where = cfg.account || "own";
     const projects = { ...(cfg.projects || {}) };
     if (!cfg.projects && cfg.project && cfg.created) projects[where] = cfg.project; // config from before team accounts
-    const save = () => saveShareConfig({ ...shareConfig(), projects });
-    const create = async () => {
-      const name = `proto-${cfg.account ? sharerHandle() + "-" : ""}${crypto.randomBytes(3).toString("hex")}`;
-      const r = await this.run(["pages", "project", "create", name, "--production-branch", "main"], cfg);
-      if (r.code && !/already exists/i.test(r.out)) throw new UserError(this.problem(r.out, cfg));
-      projects[where] = name; save();
-    };
-    if (!projects[where]) await create();
-    const deploy = () => this.run(["pages", "deploy", dir, "--project-name", projects[where], "--branch", branch, "--commit-dirty=true", "--commit-message", message], cfg);
-    let r = await deploy();
-    // The project was deleted, or belongs to another account: make it again, once.
-    if (r.code && /project name is correct|project not found|could not find project/i.test(r.out)) { await create(); r = await deploy(); }
-    if (r.code) throw new UserError(this.problem(r.out, cfg));
-    const urls = r.out.match(/https:\/\/[a-z0-9.-]+\.pages\.dev/gi) || [];
-    const alias = (r.out.match(/alias URL:\s*(https:\/\/\S+)/i) || [])[1];
-    const url = (alias || urls[urls.length - 1] || "").replace(/\/$/, "");
-    if (!url) throw new UserError(this.problem(r.out, cfg));
-    return { url, project: projects[where], account: cfg.account || null };
+    if (!projects[where]) {
+      projects[where] = `proto-${cfg.account ? sharerHandle() + "-" : ""}${crypto.randomBytes(3).toString("hex")}`;
+      saveShareConfig({ ...shareConfig(), projects });
+    }
+    const name = `${projects[where]}-${branch}`.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").slice(0, 63).replace(/-+$/, "");
+    // Our own config in its own folder, so Wrangler never guesses one (autoconfig) or picks up a stray config.
+    const conf = fs.mkdtempSync(path.join(os.tmpdir(), "proto-deploy-"));
+    try {
+      fs.writeFileSync(path.join(conf, "wrangler.jsonc"), JSON.stringify({
+        name, compatibility_date: "2025-06-01", workers_dev: true, preview_urls: false,
+        assets: { directory: dir, html_handling: "auto-trailing-slash", not_found_handling: "404-page" },
+      }, null, 2));
+      const r = await this.run(["deploy", "--config", path.join(conf, "wrangler.jsonc"), "--autoconfig=false", "--message", message.slice(0, 100)], cfg, conf);
+      if (r.code) throw new UserError(this.problem(r.out, cfg));
+      const url = ((r.out.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/gi) || []).pop() || "").replace(/\/$/, "");
+      if (!url) throw new UserError(this.problem(r.out, cfg));
+      return { url, project: name, account: cfg.account || null };
+    } finally {
+      fs.rmSync(conf, { recursive: true, force: true });
+    }
   },
 };
 const PUBLISHERS = { cloudflare };
@@ -443,18 +453,42 @@ async function doShare(ws, slug, v) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "proto-share-"));
   try {
     const { title, files, entry } = bundle(ws, slug, v);
-    // A public link carries only what the page needs: no briefs, notes, decisions or sketches.
-    const notForLinks = (f) => /\.md$/i.test(f.path) || /\/(proto|tune)\.json$/.test(f.path) || f.path.includes("/sketches/");
-    for (const f of files.filter((x) => !notForLinks(x))) { const to = path.join(dir, f.path); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data); }
+    const { keep, left } = forLink(files, slug);
+    for (const f of keep) { const to = path.join(dir, f.path); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, f.data); }
     fs.writeFileSync(path.join(dir, "index.html"),
       `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title><meta http-equiv="refresh" content="0; url=${encodeURI(entry)}"><a href="${encodeURI(entry)}">Open ${escapeHtml(title)}</a>\n`);
     const r = await pub.publish(cfg, { dir, branch: `${slug}-${v.version}`, message: `${slug} ${v.version}: ${v.label}` });
     shares[key] = { url: r.url, shared: new Date().toISOString(), title, label: v.label, by: sharerHandle(), via: cfg.via, account: r.account, project: r.project };
     writeJSON(sharesFile, shares);
-    return { url: r.url, version: v.version, reused: false };
+    return { url: r.url, version: v.version, reused: false, left };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// A public link carries only what the page uses: the prototype's pages, the brand, and every file a shipped
+// page, style or script names (by file name, or by its folder for paths built in code). Briefs, notes,
+// sketches, reference images and build scripts stay behind; `left` lists what was held back.
+function forLink(files, slug) {
+  const root = `prototypes/${slug}/`;
+  const TEXT = /\.(html?|css|m?js|json|svg|txt|csv|glsl|frag|vert)$/i;
+  const never = (f) => /\.md$/i.test(f.path) || /\/(proto|tune)\.json$/.test(f.path) || f.path.startsWith(`${root}sketches/`);
+  const allowed = files.filter((f) => !never(f));
+  const keep = allowed.filter((f) => !f.path.startsWith(root) || /\.html?$/i.test(f.path));
+  let rest = allowed.filter((f) => !keep.includes(f));
+  let text = keep.filter((f) => TEXT.test(f.path)).map((f) => f.data.toString("utf8")).join("\n");
+  for (let grew = true; grew; ) {
+    grew = false;
+    rest = rest.filter((f) => {
+      const parts = f.path.slice(root.length).split("/"), name = parts.pop(), folder = parts.length ? parts.pop() + "/" : null;
+      if (!text.includes(name) && !(folder && text.includes(folder))) return true;
+      keep.push(f);
+      if (TEXT.test(f.path)) text += "\n" + f.data.toString("utf8");
+      grew = true;
+      return false;
+    });
+  }
+  return { keep, left: rest.map((f) => f.path.slice(root.length)) };
 }
 
 // `proto sharing`: where links go, whether it's ready, and the links shared from this workspace.
@@ -892,7 +926,7 @@ Usage: node proto.mjs <command>
   comments <slug> [--all]    The user's comments on elements: address, element, note, screenshot
   comments <slug> done <n> "<reply>"  Mark a comment done, saying what you did
   zip <slug> [vN]            Export a version as a zip (works offline)
-  share <slug> [vN]          Publish a version to a link anyone can open (Cloudflare Pages, your own login; flag: share)
+  share <slug> [vN]          Publish a version to a link anyone can open (Cloudflare, your own login; flag: share)
   sharing [own | account <id>]  Where links go and whether it's ready; set a team Cloudflare account (flag: share)
   flag [name on|off]         List flags, or turn an unfinished feature on or off on this computer
   open [slug] [--brand]      Start the studio if needed and open it in the browser
@@ -1094,6 +1128,7 @@ async function main() {
       if (!flagOn("share")) fail("share links are off. Turn them on with: proto.mjs flag share on");
       const r = await shareVersion(ws, slug, vArg);
       out(r.url);
+      if (r.left && r.left.length) out(`Left out (the page doesn't use them): ${r.left.join(", ")}`);
       return;
     }
     case "sharing": {

@@ -213,6 +213,8 @@ function setTheme(t) { S.theme = t; LS("theme", t); const p = proto(); if (p) p.
 
 // ---------- Tune: DialKit's own floating panel, top right under Share ----------
 const SHARE_LINK = !!(S.flags && S.flags.share); // proto.mjs flag share on
+// Without links the panel only exports, so it says Export: a "Share" with no link reads as broken.
+const SHARE_NAME = SHARE_LINK ? "Share" : "Export";
 let dialRoot = null, shareKit = null; const dials = new Map(); let tuneTimer = null;
 function share(action) {
   const v = S.version || (info.versions[0] || {}).version;
@@ -224,7 +226,7 @@ function share(action) {
   if (action === "link") shareLink(v);
   if (action === "raw") open(frameUrl(), "_blank", "noopener");
 }
-// Publish a saved version to Cloudflare Pages (proto share), then show and copy its link.
+// Publish a saved version to a public link (proto share), then show and copy its link.
 async function shareLink(v) {
   if (!v) { toast("Save a version first (ask your AI)"); return; }
   toast(!S.version && info.unsaved ? `Publishing ${v}, the last saved version…` : `Publishing ${v}…`, 0);
@@ -246,7 +248,7 @@ $("shared-copy").addEventListener("click", () => copy($("shared-url").value, "Li
 function mountDial() {
   if (dialRoot || !window.DialKit) return;
   dialRoot = DialKit.createDialRoot({ mode: "inline", target: $("kit-body"), theme: document.documentElement.dataset.ui === "light" ? "light" : "dark", versions: "menu" });
-  if (!shareKit) shareKit = DialKit.createDialKit("Share", {
+  if (!shareKit) shareKit = DialKit.createDialKit(SHARE_NAME, {
     ...(SHARE_LINK ? { link: { type: "action", label: "Share link" } } : {}),
     zip: { type: "action", label: "Download zip" },
     raw: { type: "action", label: "Open on its own" },
@@ -317,7 +319,7 @@ function kitSum() {
   // View, closed: the size, then the speed and data only when they aren't the default.
   const v = $("view-sum");
   if (v) v.textContent = [{ full: "Full", desktop: "Desktop", tablet: "Tablet", phone: "Phone" }[size], speed !== 1 ? ({ 0.25: "¼×", 0.1: "0.1×" }[speed] || speed + "×") : "", dataSet === "worst" ? "Worst case" : ""].filter(Boolean).join(" · ");
-  $("kit-sum").textContent = [{ full: "Full", desktop: "Desktop", tablet: "Tablet", phone: "Phone" }[size], "Share", dials.size ? "Tune" : ""].filter(Boolean).join(" · "); }
+  $("kit-sum").textContent = [{ full: "Full", desktop: "Desktop", tablet: "Tablet", phone: "Phone" }[size], SHARE_NAME, dials.size ? "Tune" : ""].filter(Boolean).join(" · "); }
 // View folds like DialKit's sections; closed to start, remembered.
 function setView(open) {
   $("view-head").setAttribute("aria-expanded", String(open));
