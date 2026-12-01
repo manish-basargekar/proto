@@ -308,7 +308,7 @@ function bundle(ws, slug, v) {
   const files = filesAt(ws, slug, v.tag).map((f) => {
     let data = f.data;
     if (f.path.startsWith(`prototypes/${slug}/`) && f.path.endsWith(".html"))
-      data = Buffer.from(injectRuntime(data.toString("utf8"), { mode: "zip" }));
+      data = Buffer.from(injectRuntime(data.toString("utf8"), { mode: "zip", version: v.version, label: v.label }));
     return { path: f.path, data };
   });
   return { title, files, entry: `prototypes/${slug}/` };

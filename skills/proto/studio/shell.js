@@ -205,9 +205,9 @@ addEventListener("resize", () => { if (SIZES[size]) applySize(); });
 new ResizeObserver(() => { if (SIZES[size]) applySize(); }).observe(dock);
 const toggleFrame = () => { size = size === "full" ? (SIZES[LS("framed")] ? LS("framed") : "desktop") : "full"; applySize(); };
 for (const b of document.querySelectorAll("[data-size]")) b.addEventListener("click", () => { size = b.dataset.size; applySize(); });
-function setSpeed(v) { speed = v; const p = proto(); if (p) p.speed(speed); press("[data-speed]", (b) => +b.dataset.speed === speed); }
+function setSpeed(v) { speed = v; const p = proto(); if (p) p.speed(speed); press("[data-speed]", (b) => +b.dataset.speed === speed); kitSum(); }
 for (const b of document.querySelectorAll("[data-speed]")) b.addEventListener("click", () => setSpeed(+b.dataset.speed));
-function setData(set) { dataSet = set; const p = proto(); if (p) p.setData(set); press("[data-set]", (b) => b.dataset.set === dataSet); }
+function setData(set) { dataSet = set; const p = proto(); if (p) p.setData(set); press("[data-set]", (b) => b.dataset.set === dataSet); kitSum(); }
 for (const b of document.querySelectorAll("[data-set]")) b.addEventListener("click", () => setData(b.dataset.set));
 function setTheme(t) { S.theme = t; LS("theme", t); const p = proto(); if (p) p.theme(t); press("[data-theme]", (b) => b.dataset.theme === t); }
 
@@ -313,7 +313,19 @@ function setKit(collapsed) {
   if (kit.classList.contains("moved")) { const r = kit.getBoundingClientRect(); placeEl(kit, { x: r.left, y: r.top }); }
 }
 // Collapsed, the bar says what's inside: the view size, Share, and Tune when the prototype has values to tune.
-function kitSum() { $("kit-sum").textContent = [{ full: "Full", desktop: "Desktop", tablet: "Tablet", phone: "Phone" }[size], "Share", dials.size ? "Tune" : ""].filter(Boolean).join(" · "); }
+function kitSum() {
+  // View, closed: the size, then the speed and data only when they aren't the default.
+  const v = $("view-sum");
+  if (v) v.textContent = [{ full: "Full", desktop: "Desktop", tablet: "Tablet", phone: "Phone" }[size], speed !== 1 ? ({ 0.25: "¼×", 0.1: "0.1×" }[speed] || speed + "×") : "", dataSet === "worst" ? "Worst case" : ""].filter(Boolean).join(" · ");
+  $("kit-sum").textContent = [{ full: "Full", desktop: "Desktop", tablet: "Tablet", phone: "Phone" }[size], "Share", dials.size ? "Tune" : ""].filter(Boolean).join(" · "); }
+// View folds like DialKit's sections; closed to start, remembered.
+function setView(open) {
+  $("view-head").setAttribute("aria-expanded", String(open));
+  $("view-body").hidden = !open;
+  LS("view", open ? "1" : "0");
+}
+$("view-head").addEventListener("click", () => setView($("view-body").hidden));
+setView(LS("view") === "1");
 const toggleTune = () => setKit(!$("kit").hasAttribute("data-collapsed"));
 // The whole bar collapses and expands the panel; the grip only drags.
 $("kit").querySelector(".kit-bar").addEventListener("click", (e) => { if (!e.target.closest("#kit-handle")) toggleTune(); });

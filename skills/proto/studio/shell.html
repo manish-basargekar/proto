@@ -75,9 +75,11 @@
         <button class="dbtn icon kit-toggle" id="kit-collapse" title="Collapse" aria-label="Collapse the panel" aria-expanded="true"><i data-icon="chevron-up"></i></button>
       </div>
       <div class="kit-body">
-        <!-- View: how the prototype is shown, and the studio's own settings; then DialKit (Share, Tune) -->
+        <!-- View: how the prototype is shown, and the studio's own settings; then DialKit (Share, Tune).
+             Folds like DialKit's sections, closed to start; closed, the header says what's set. -->
         <div class="kit-view" aria-label="View">
-          <div class="kit-head">View</div>
+          <button class="kit-head" id="view-head" aria-expanded="false" aria-controls="view-body"><span>View</span><span class="view-sum" id="view-sum"></span><i data-icon="chevron-down" class="view-chev"></i></button>
+          <div class="view-body" id="view-body" hidden>
           <div class="field"><span>Show as</span><div class="seg" role="group" aria-label="Show as"><button data-size="full">Full</button><button data-size="desktop">Desktop</button><button data-size="tablet">Tablet</button><button data-size="phone">Phone</button></div></div>
           <div class="field" id="f-theme" hidden><span>Theme</span><div class="seg" role="group" aria-label="Theme" id="themes"></div></div>
           <div class="field" id="f-data" hidden><span>Data</span><div class="seg" role="group" aria-label="Data"><button data-set="demo">Demo</button><button data-set="worst">Worst case</button></div></div>
@@ -85,6 +87,7 @@
           <div class="rule"></div>
           <div class="field"><span>Appearance</span><div class="seg" role="group" aria-label="Appearance"><button data-ui-set="dark">Dark</button><button data-ui-set="light">Light</button></div></div>
           <button class="row" popovertarget="m-keys"><span>Keyboard shortcuts</span><i data-icon="chevron-right" class="chev"></i></button>
+          </div>
         </div>
         <div id="kit-body"></div>
       </div>
