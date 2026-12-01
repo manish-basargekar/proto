@@ -90,36 +90,35 @@ body[data-chrome="none"] .chrome{display:none}
 .pop-title{color:var(--s-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .where .chev{margin-left:-2px}
 .vr{width:1px;height:16px;background:var(--s-border-strong);margin:0 6px;flex:none}
-/* The bottom bar (proto-studio v26 B): one surface, two rows. Top: the version, then the options, 5 at a time with ‹ ›
-   (3 on mid-width windows, 4 on phones), or in Draw the sketch and its tools. A hairline, then the tools: gallery and modes,
-   the grip in the middle, Comments. 380px wide at least, 760px at most. With one option the version joins the tools row. */
-.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;padding:6px;width:max-content;
-  min-width:min(380px,calc(100vw - 32px));max-width:min(760px,calc(100vw - 32px));background:var(--s-panel);border-radius:18px;box-shadow:var(--s-shadow)}
-.dock-top{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;padding-bottom:6px}
-.dock-tools{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding-top:6px;border-top:1px solid var(--s-border)}
-.dock-end{display:flex;align-items:center;justify-content:flex-end;gap:2px;min-width:0}
+/* The bottom bar: one row. The grip, gallery and modes, the version, the options (5 at a time with ‹ ›, 3 on mid-width windows,
+   2 on phones, keys only) or in Draw the sketch and its tools, Comments. A pill, like the controls in it. At most the window less 32px. */
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:2px;padding:6px;width:max-content;
+  max-width:calc(100vw - 32px);background:var(--s-panel);border-radius:999px;box-shadow:var(--s-shadow)}
+.dock-top{display:flex;align-items:center;gap:2px;min-width:0;flex:0 1 auto}
+.dock-end{display:flex;align-items:center;gap:2px;flex:none}
+.dock-end:not(:has(.group:not([hidden]))){display:none}
 .where-group{display:flex;align-items:center;flex:none}
 .dock[data-no-options] .where-vr{display:none}
-body:not([data-mode="draw"]) .dock[data-no-options] .dock-top{display:none}
-body:not([data-mode="draw"]) .dock[data-no-options] .dock-tools{padding-top:0;border-top:0}
-/* The grip: horizontal, in the middle of the tools row; quiet until you point at it */
-.dock .dock-grip{width:40px;height:24px;margin:0;color:var(--s-grip);transition:color .15s ease,background-color .15s ease}
+/* Comments in the row: the icon and the count; the word is in the tooltip */
+.dock .c-lab{display:none}
+/* The grip: vertical, at the start of the row; quiet until you point at it */
+.dock .dock-grip{width:20px;height:32px;margin:0;color:var(--s-grip);transition:color .15s ease,background-color .15s ease}
 .dock .dock-grip .i{width:18px;height:18px}
 @media (hover:hover){.dock .dock-grip:hover{color:var(--s-text);background:var(--s-hover)}}
 .dock.moved{transform:none}
 .dock.dragging{cursor:grabbing;user-select:none}
 .dock.dragging .handle{cursor:grabbing}
 .dock-lead{display:flex;align-items:center;gap:2px;flex:none}
-.dock .modes{margin:0 0 0 2px}
+.dock .modes{margin:0}
 /* Slim: the switch is icons only (names in tooltips), so the options get the room */
 .dock .modes button span{display:none}
-.dock .modes button{padding:0 8px}
-/* Tighter inside the bar than elsewhere in the studio: 10px sides (9px on option tabs), 4px around dividers */
-.dock .dbtn{padding:0 10px;gap:5px}
+.dock .modes button{padding:0 7px}
+/* Tighter inside the bar than elsewhere in the studio: 8px sides (7px on option tabs), 2px around dividers; height stays 32px */
+.dock .dbtn{padding:0 8px;gap:4px}
 .dock .dbtn.icon{padding:0}
-.dock .tab{padding:0 9px}
-.dock .where{gap:4px;padding:0 8px 0 10px}
-.dock .vr{margin:0 4px}
+.dock .tab{padding:0 7px;gap:4px}
+.dock .where{gap:3px;padding:0 6px 0 8px}
+.dock .vr{margin:0 2px}
 .dock .opt-arrow{width:24px}
 .shelf{flex:0 1 auto;min-width:0;justify-content:center}
 /* Up to 5 options: names shrink to fit the main bar */
@@ -264,7 +263,7 @@ body[data-mode="draw"] .kit{display:none}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Phone: the bar's first row is the gallery, the switch and what you're on; options or sketch tools wrap below */
-@media (max-width:720px){.shelf .tab:not([aria-current="true"]) .n{display:none}.shelf .tab[aria-current="true"] .n{max-width:72px}.where-vr,.where .chev{display:none}.group[data-for="draw"]{flex-wrap:wrap;justify-content:center}.modes button span{display:none}.modes button{padding:0 8px}
+@media (max-width:720px){.shelf .tab .n{display:none}.where-vr,.where .chev{display:none}.group[data-for="draw"]{flex-wrap:wrap;justify-content:center}.modes button span{display:none}.modes button{padding:0 8px}
   .kit{width:calc(100vw - 32px)}.kit[data-collapsed]{width:auto}}
 #versions{width:340px}
 

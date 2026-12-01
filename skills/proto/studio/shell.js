@@ -94,18 +94,18 @@ const copy = async (text, msg) => { try { await navigator.clipboard.writeText(te
 $("copy-address").addEventListener("click", () => copy(address(), "Copied: " + address()));
 
 // ---------- options ----------
-// The bar shows the options 5 at a time (3 on mid-width windows; phones show other options as letters, so 5 fit);
+// The bar shows the options 5 at a time (3 on mid-width windows; 2 on phones, as keys only, beside the tools);
 // ‹ › slide the row to the previous or next ones without switching option. Up to 5 options all show, no arrows.
 // All options sit in one row behind a window as wide as the ones showing; the arrows glide the row and
 // the window eases to the new width. When the current option changes to one that isn't showing
 // (keys, a link), the row follows it.
-const shownCount = () => (innerWidth <= 720 ? 4 : innerWidth < 1180 ? 3 : 5);
+const shownCount = () => (innerWidth <= 720 ? 2 : innerWidth < 1180 ? 3 : 5);
 let page = 0, lastCur = -1, optSig = "", optEls = null;
 function renderTabs() {
   const p = proto(); const tabs = $("tabs");
   const opts = (p && p.options) || [];
-  if (opts.length < 2) { dock.setAttribute("data-no-options", ""); placeWhere(false); optSig = ""; return; }
-  dock.removeAttribute("data-no-options"); placeWhere(true);
+  if (opts.length < 2) { dock.setAttribute("data-no-options", ""); optSig = ""; return; }
+  dock.removeAttribute("data-no-options");
   const n = opts.length, cur = Math.max(0, opts.findIndex((o) => o.key === p.option));
   const SHOWN = shownCount(), paged = n > SHOWN;
   const sig = opts.map((o) => `${o.key}${o.name}${o.pick ? "*" : ""}${o.note || ""}`).join("|");
@@ -115,12 +115,6 @@ function renderTabs() {
   if (paged && (fresh || cur !== lastCur) && Math.floor(cur / SHOWN) !== page) page = Math.floor(cur / SHOWN);
   lastCur = cur;
   layoutOptions(!fresh);
-}
-// The version sits before the options (the address on one line); with one option there's no options row, so it joins the tools.
-function placeWhere(onTop) {
-  const g = $("where-group");
-  if (onTop && g.parentElement !== $("dock-top")) $("dock-top").prepend(g);
-  if (!onTop && g.parentElement !== $("dock-end")) $("dock-end").prepend(g);
 }
 function buildOptions(p, opts, paged) {
   const tip = (o, i) => [`${o.key} · ${o.name}${o.pick ? " (my pick)" : ""}`, o.note, i < 9 ? `Key ${i + 1}` : "", "Options are alternatives side by side."].filter(Boolean).join("\n");
