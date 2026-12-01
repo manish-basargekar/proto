@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pricing</title>
+  <link rel="stylesheet" href="../../brand/tokens.css">
+  <link rel="stylesheet" href="../../brand/base.css">
+  <script type="application/json" id="proto-tune">
+  {
+    "Plans": {
+      "radius": [16, 0, 32],
+      "gap": [16, 8, 40, 4],
+      "accent": "#2f5bea"
+    },
+    "Pricing": {
+      "yearly discount": [20, 0, 40, 5]
+    }
+  }
+  </script>
+  <style>
+    :root{--r:calc(var(--tune-plans-radius,16) * 1px);--gap:calc(var(--tune-plans-gap,16) * 1px);--acc:var(--tune-plans-accent,var(--color-accent))}
+    body{background:var(--color-bg)}
+    main{max-width:1040px;margin:0 auto;padding:var(--space-16) var(--space-6) var(--space-20)}
+    .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:var(--space-6);margin-bottom:var(--space-10)}
+    .eyebrow{font:var(--weight-medium) var(--fs-sm)/var(--lh-ui) var(--font-ui);color:var(--color-muted)}
+    h1{font-size:var(--fs-3xl);line-height:var(--lh-tight);letter-spacing:var(--track-tight);margin-top:var(--space-2);max-width:22ch;text-wrap:balance}
+    .bill{display:inline-flex;padding:3px;border-radius:var(--radius-full);background:var(--color-surface-2);font:var(--weight-medium) var(--fs-md)/1 var(--font-ui)}
+    .bill button{height:36px;min-height:0;padding:0 var(--space-4);border:0;background:none;border-radius:var(--radius-full);color:var(--color-muted);transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+    .bill button[aria-pressed="true"]{background:var(--color-surface);color:var(--color-text);box-shadow:var(--shadow-sm)}
+    .bill .save{color:var(--color-success);margin-left:var(--space-1)}
+    .price{font:var(--weight-bold) var(--fs-3xl)/1 var(--font-text);letter-spacing:var(--track-tight);font-variant-numeric:tabular-nums}
+    .per{font:var(--weight-regular) var(--fs-sm)/var(--lh-ui) var(--font-ui);color:var(--color-muted)}
+    .choose{height:40px;border:0;padding:0 var(--space-4);border-radius:calc(var(--r) * .6);font:var(--weight-medium) var(--fs-md)/1 var(--font-ui);background:var(--color-surface-2);color:var(--color-text);transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+    .choose.main{background:var(--acc);color:var(--color-accent-text)}
+    .choose[aria-pressed="true"]{background:var(--color-text);color:var(--color-surface)}
+    @media (hover:hover){.choose:hover{filter:brightness(.96)}}
+    .feat{display:flex;flex-direction:column;gap:var(--space-2);font-size:var(--fs-md);line-height:var(--lh-ui);color:var(--color-muted)}
+    .feat li{list-style:none;display:flex;gap:var(--space-2)}
+    .feat li::before{content:"";flex:none;width:14px;height:14px;margin-top:3px;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='m4 7.2 2 2 4-4.4' fill='none' stroke='%23555' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px}
+    .status{min-height:24px;margin-top:var(--space-8);font-size:var(--fs-md);color:var(--color-muted)}
+    .status b{color:var(--color-text);font-weight:var(--weight-medium)}
+
+    /* A Quiet: three equal cards, the popular one outlined */
+    [data-option="A"] .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+    [data-option="A"] .card{display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-6);border-radius:var(--r);background:var(--color-surface);box-shadow:0 0 0 1px var(--color-line)}
+    [data-option="A"] .card.pop{box-shadow:0 0 0 1.5px var(--acc)}
+    [data-option="A"] .card h2{font-size:var(--fs-lg);display:flex;justify-content:space-between;align-items:center}
+    [data-option="A"] .tag{font:var(--weight-medium) var(--fs-xs)/1 var(--font-ui);color:var(--acc)}
+    [data-option="A"] .card .feat{flex:1}
+
+    /* B Ledger: one table, plans as columns */
+    [data-option="B"] table{width:100%;border-collapse:separate;border-spacing:0;background:var(--color-surface);border-radius:var(--r);box-shadow:0 0 0 1px var(--color-line);overflow:hidden;font-size:var(--fs-md)}
+    [data-option="B"] th,[data-option="B"] td{padding:var(--space-4) var(--space-5);text-align:left;border-bottom:1px solid var(--color-line)}
+    [data-option="B"] tr:last-child :is(th,td){border-bottom:0}
+    [data-option="B"] thead th{vertical-align:top;padding-top:var(--space-6);padding-bottom:var(--space-6)}
+    [data-option="B"] thead th:first-child{font:var(--weight-regular) var(--fs-sm)/var(--lh-ui) var(--font-ui);color:var(--color-muted);width:32%}
+    [data-option="B"] .col{display:flex;flex-direction:column;gap:var(--space-3);font-weight:var(--weight-regular)}
+    [data-option="B"] .col b{font-size:var(--fs-lg);font-weight:var(--weight-bold)}
+    [data-option="B"] .pop{background:color-mix(in srgb,var(--acc) 5%,var(--color-surface))}
+    [data-option="B"] td{color:var(--color-muted)}
+    [data-option="B"] td.y{color:var(--color-text)}
+    [data-option="B"] tbody th{font-weight:var(--weight-regular)}
+
+    /* C Spotlight: Team large, the others as rows beside it */
+    [data-option="C"] .spot{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--gap);align-items:stretch}
+    [data-option="C"] .big{display:flex;flex-direction:column;gap:var(--space-5);padding:var(--space-10);border-radius:var(--r);background:var(--acc);color:var(--color-accent-text)}
+    [data-option="C"] .big .per,[data-option="C"] .big .feat{color:color-mix(in srgb,var(--color-accent-text) 78%,transparent)}
+    [data-option="C"] .big .feat li::before{background-color:color-mix(in srgb,var(--color-accent-text) 22%,transparent)}
+    [data-option="C"] .big .price{font-size:var(--fs-4xl)}
+    [data-option="C"] .big .choose{background:var(--color-accent-text);color:var(--acc);align-self:start}
+    [data-option="C"] .big .choose[aria-pressed="true"]{background:var(--color-text);color:var(--color-surface)}
+    [data-option="C"] .side{display:flex;flex-direction:column;gap:var(--gap)}
+    [data-option="C"] .row{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-6);border-radius:var(--r);background:var(--color-surface);box-shadow:0 0 0 1px var(--color-line)}
+    [data-option="C"] .row .price{font-size:var(--fs-2xl)}
+    [data-option="C"] .row p{grid-column:1 / -1;font-size:var(--fs-sm);color:var(--color-muted)}
+
+    @media (max-width:760px){
+      [data-option="A"] .grid,[data-option="C"] .spot{grid-template-columns:1fr}
+      [data-option="B"] .wrap{overflow-x:auto}
+      [data-option="B"] table{min-width:620px}
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="head">
+      <div>
+        <div class="eyebrow">Pricing</div>
+        <h1>Climate reports for every team size</h1>
+      </div>
+      <div class="bill" role="group" aria-label="Billing">
+        <button type="button" data-bill="month" aria-pressed="true">Monthly</button>
+        <button type="button" data-bill="year" aria-pressed="false">Yearly<span class="save" data-save>−20%</span></button>
+      </div>
+    </div>
+
+    <section data-option="A" data-name="Quiet" data-note="Three equal cards; Team is outlined, not shouted. Wins when people already know which plan they need.">
+      <div class="grid">
+        <article class="card">
+          <h2>Starter</h2>
+          <div><span class="price" data-monthly="12"></span> <span class="per" data-per></span></div>
+          <ul class="feat"><li>5 reports a month</li><li>PDF export</li><li>Email support</li></ul>
+          <button type="button" class="choose" data-plan="Starter">Choose Starter</button>
+        </article>
+        <article class="card pop">
+          <h2>Team <span class="tag">Most popular</span></h2>
+          <div><span class="price" data-monthly="29"></span> <span class="per" data-per></span></div>
+          <ul class="feat"><li>Unlimited reports</li><li>Shared workspace</li><li>Priority support</li></ul>
+          <button type="button" class="choose main" data-plan="Team">Choose Team</button>
+        </article>
+        <article class="card">
+          <h2>Business</h2>
+          <div><span class="price" data-monthly="79"></span> <span class="per" data-per></span></div>
+          <ul class="feat"><li>Everything in Team</li><li>SSO and audit log</li><li>A named contact</li></ul>
+          <button type="button" class="choose" data-plan="Business">Talk to us</button>
+        </article>
+      </div>
+    </section>
+
+    <section data-option="B" data-name="Ledger" data-pick data-note="One table: every plan in a column, every feature in a row. Wins when people compare line by line before they buy.">
+      <div class="wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Compare plans</th>
+              <th scope="col"><div class="col"><b>Starter</b><span><span class="price" data-monthly="12"></span> <span class="per" data-per></span></span><button type="button" class="choose" data-plan="Starter">Choose</button></div></th>
+              <th scope="col" class="pop"><div class="col"><b>Team</b><span><span class="price" data-monthly="29"></span> <span class="per" data-per></span></span><button type="button" class="choose main" data-plan="Team">Choose</button></div></th>
+              <th scope="col"><div class="col"><b>Business</b><span><span class="price" data-monthly="79"></span> <span class="per" data-per></span></span><button type="button" class="choose" data-plan="Business">Talk to us</button></div></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Reports a month</th><td class="y">5</td><td class="y pop">Unlimited</td><td class="y">Unlimited</td></tr>
+            <tr><th scope="row">PDF and CSV export</th><td class="y">PDF</td><td class="y pop">PDF and CSV</td><td class="y">PDF and CSV</td></tr>
+            <tr><th scope="row">Shared workspace</th><td>—</td><td class="y pop">Up to 20 people</td><td class="y">Unlimited</td></tr>
+            <tr><th scope="row">SSO and audit log</th><td>—</td><td class="pop">—</td><td class="y">Included</td></tr>
+            <tr><th scope="row">Support</th><td class="y">Email</td><td class="y pop">Priority</td><td class="y">A named contact</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-option="C" data-name="Spotlight" data-note="Team takes the stage; Starter and Business sit beside it as quieter rows. Wins when most people should pick Team.">
+      <div class="spot">
+        <article class="big">
+          <div class="eyebrow" style="color:inherit;opacity:.8">Most teams pick</div>
+          <h2 style="font-size:var(--fs-2xl)">Team</h2>
+          <div><span class="price" data-monthly="29"></span> <span class="per" data-per></span></div>
+          <ul class="feat"><li>Unlimited reports</li><li>Shared workspace for up to 20 people</li><li>PDF and CSV export</li><li>Priority support</li></ul>
+          <button type="button" class="choose" data-plan="Team">Choose Team</button>
+        </article>
+        <div class="side">
+          <article class="row">
+            <h2 style="font-size:var(--fs-lg)">Starter</h2>
+            <button type="button" class="choose" data-plan="Starter">Choose</button>
+            <div><span class="price" data-monthly="12"></span> <span class="per" data-per></span></div>
+            <p>5 reports a month, PDF export, email support.</p>
+          </article>
+          <article class="row">
+            <h2 style="font-size:var(--fs-lg)">Business</h2>
+            <button type="button" class="choose" data-plan="Business">Talk to us</button>
+            <div><span class="price" data-monthly="79"></span> <span class="per" data-per></span></div>
+            <p>Everything in Team, SSO and audit log, a named contact.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <p class="status" data-status aria-live="polite"></p>
+  </main>
+
+  <script>
+    (() => {
+      let bill = "month", discount = 20, plan = null;
+      const $$ = (s) => [...document.querySelectorAll(s)];
+      const priceOf = (m) => (bill === "year" ? Math.round(m * (1 - discount / 100)) : m);
+      function render() {
+        for (const el of $$("[data-monthly]")) el.textContent = "$" + priceOf(+el.dataset.monthly);
+        for (const el of $$("[data-per]")) el.textContent = bill === "year" ? "/ month, billed yearly" : "/ month";
+        for (const b of $$("[data-bill]")) b.setAttribute("aria-pressed", String(b.dataset.bill === bill));
+        for (const el of $$("[data-save]")) { el.textContent = "−" + discount + "%"; el.hidden = !discount; }
+        for (const b of $$("[data-plan]")) b.setAttribute("aria-pressed", String(b.dataset.plan === plan));
+        const st = document.querySelector("[data-status]");
+        if (!plan) { st.textContent = "Pick a plan to continue. You can change it later."; return; }
+        const m = { Starter: 12, Team: 29, Business: 79 }[plan];
+        st.innerHTML = plan === "Business" ? "<b>Business</b>: we'll email you within a day to set it up." : `<b>${plan}</b>: $${priceOf(m)} a month${bill === "year" ? ", billed yearly at $" + priceOf(m) * 12 : ""}. Next: your team's details.`;
+      }
+      for (const b of $$("[data-bill]")) b.addEventListener("click", () => { bill = b.dataset.bill; render(); });
+      for (const b of $$("[data-plan]")) b.addEventListener("click", () => { plan = plan === b.dataset.plan ? null : b.dataset.plan; render(); });
+      addEventListener("proto:tune", (e) => { const d = e.detail && e.detail.values && e.detail.values.Pricing; if (d && d["yearly discount"] != null) { discount = +d["yearly discount"]; render(); } });
+      render();
+    })();
+  </script>
+<script>window.__PROTO__={"mode":"frame"};</script><script src="/__proto/runtime.js"></script></body>
+</html>

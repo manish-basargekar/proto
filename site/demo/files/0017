@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-ui="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{TITLE}} · proto</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="stylesheet" href="/__proto/vendor/dialkit/dialkit.css">
+  <link rel="stylesheet" href="/__proto/studio/shell.css">
+  <script>try { document.documentElement.dataset.ui = localStorage.getItem("proto:ui") || "dark"; } catch {}</script>
+  <script type="importmap">
+  { "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+    "react-dom": "https://esm.sh/react-dom@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client"
+  } }
+  </script>
+  <script>window.__protoStudio = {{STATE}};</script>
+</head>
+<body>
+  <!-- Two modes, one layout. Both: one bar at the bottom (gallery, Prototype / Draw, what you're on). Prototype: the prototype fills the window (or a frame); proto's panel top right (View, then DialKit's Share and Tune); the bottom bar holds only the options (proto-studio v22 B, changed). Draw: Excalidraw fills the window; the bottom bar holds the sketch's tools. -->
+  <main class="stage" id="stage">
+    <div class="wrap" id="wrap"><iframe id="frame" title="{{TITLE}}"></iframe></div>
+  </main>
+
+  <div class="chrome" id="chrome">
+    <!-- The bottom bar: one row (2026-12-01, was two rows in v26 B). The grip first (drag to move, double-click to put it back);
+         the gallery and Prototype / Draw / Comment; then the version and the options, so "v14 · A B C" reads as the address
+         (‹ › slide the row when there are more than fit); in Draw, the sketch you're on (rename, new, saved ones),
+         Mark up prototype and Copy image; then Comments. -->
+    <div class="dock" id="dock" role="toolbar" aria-label="proto">
+      <button class="handle dock-grip" id="dock-handle" title="Drag to move · double-click to put it back" aria-label="Move the bar"><i data-icon="grip-vertical"></i></button>
+      <div class="dock-lead">
+        <a class="dbtn icon" href="/" title="All prototypes"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5.5" y="5.5" width="7" height="7" rx="1.5"/></svg><span class="sr">All prototypes</span></a>
+        <div class="modes" role="tablist" aria-label="Mode">
+          <span class="thumb" id="mode-thumb" aria-hidden="true"></span>
+          <button role="tab" id="mode-proto" aria-selected="true" title="Prototype (Shift D)" aria-label="Prototype"><i data-icon="mouse-pointer-2"></i><span>Prototype</span></button>
+          <button role="tab" id="mode-draw" aria-selected="false" title="Draw (Shift D)" aria-label="Draw"><i data-icon="pen-line"></i><span>Draw</span></button>
+          <button role="tab" id="mode-comment" aria-selected="false" title="Comment (C)" aria-label="Comment"><i data-icon="message-square"></i><span>Comment</span></button>
+        </div>
+      </div>
+      <span class="vr dock-vr"></span>
+      <div class="dock-top" id="dock-top">
+        <div class="group where-group" id="where-group" data-for="proto">
+          <button class="dbtn where" id="where" popovertarget="versions" title="Version: a saved moment. Your AI saves one each time it finishes. Click for every version and sketch.">
+            <span class="where-at" id="where-at"></span><i data-icon="chevron-down" class="chev"></i>
+          </button>
+          <span class="vr where-vr"></span>
+        </div>
+        <div class="group shelf" id="tabs" data-for="proto" role="group" aria-label="Options"></div>
+        <div class="group" data-for="draw">
+          <!-- The sketch: its name and whether it's saved; the menu renames it, starts a new one, opens a saved one. Sketches save themselves. -->
+          <button class="dbtn sk-btn" id="sketch-btn" popovertarget="sketch-menu" title="Rename, start a new sketch, or open a saved one">
+            <span class="sk-title" id="sketch-title">sketch-1</span><span class="sk-status" id="sketch-status"></span><i data-icon="chevron-down" class="chev"></i>
+          </button>
+          <button class="dbtn" id="sketch-shot"><i data-icon="image-plus"></i>Mark up prototype</button>
+          <button class="dbtn" id="sketch-copy" title="Copy as an image, to paste into any chat"><i data-icon="copy"></i>Copy image</button>
+        </div>
+      </div>
+      <div class="dock-end" id="dock-end">
+        <!-- Comments (proto-studio v23 A): the list, with Copy for AI. Shows once there are comments. -->
+        <div class="group" id="c-group" data-for="proto" hidden>
+          <span class="vr"></span>
+          <button class="dbtn" id="c-btn" popovertarget="c-pop" title="Comments on this prototype"><i data-icon="message-square"></i><span class="c-lab">Comments</span><span class="count" id="c-count"></span></button>
+        </div>
+      </div>
+    </div>
+    <!-- proto's panel: View, then DialKit (Share, then Tune), inside a bar proto controls. Collapses to one round bar; drag by the grip. -->
+    <div class="kit" id="kit" aria-label="proto panel">
+      <div class="kit-bar">
+        <button class="handle" id="kit-handle" title="Drag to move · double-click to put it back" aria-label="Move the panel"><i data-icon="grip-vertical"></i></button>
+        <span class="kit-title">proto</span>
+        <span class="kit-sum" id="kit-sum">Share</span>
+        <button class="dbtn icon kit-toggle" id="kit-collapse" title="Collapse" aria-label="Collapse the panel" aria-expanded="true"><i data-icon="chevron-up"></i></button>
+      </div>
+      <div class="kit-body">
+        <!-- View: how the prototype is shown, and the studio's own settings; then DialKit (Share, Tune).
+             Folds like DialKit's sections, closed to start; closed, the header says what's set. -->
+        <div class="kit-view" aria-label="View">
+          <button class="kit-head" id="view-head" aria-expanded="false" aria-controls="view-body"><span>View</span><span class="view-sum" id="view-sum"></span><i data-icon="chevron-down" class="view-chev"></i></button>
+          <div class="view-body" id="view-body" hidden>
+          <div class="field"><span>Show as</span><div class="seg" role="group" aria-label="Show as"><button data-size="full">Full</button><button data-size="desktop">Desktop</button><button data-size="tablet">Tablet</button><button data-size="phone">Phone</button></div></div>
+          <div class="field" id="f-theme" hidden><span>Theme</span><div class="seg" role="group" aria-label="Theme" id="themes"></div></div>
+          <div class="field" id="f-data" hidden><span>Data</span><div class="seg" role="group" aria-label="Data"><button data-set="demo">Demo</button><button data-set="worst">Worst case</button></div></div>
+          <div class="field" id="f-motion"><span>Motion</span><div class="seg" role="group" aria-label="Motion speed"><button data-speed="1">1×</button><button data-speed="0.25">¼×</button><button data-speed="0.1">0.1×</button></div></div>
+          <div class="rule" id="ui-rule"></div>
+          <div class="field" id="f-appearance"><span>Appearance</span><div class="seg" role="group" aria-label="Appearance"><button data-ui-set="dark">Dark</button><button data-ui-set="light">Light</button></div></div>
+          <button class="row" popovertarget="m-keys"><span>Keyboard shortcuts</span><i data-icon="chevron-right" class="chev"></i></button>
+          </div>
+        </div>
+        <div id="kit-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comment mode: the element you point at, the pins, and the comment you're writing or reading. Over the prototype, under the bars. -->
+  <div class="c-layer" id="c-layer" aria-live="polite">
+    <div class="c-hl" id="c-hl" hidden><span></span></div>
+    <div id="c-pins"></div>
+    <div class="c-card" id="c-card" role="dialog" hidden></div>
+    <div class="c-banner" id="c-banner" hidden>Click anything to comment <span class="c-alt">Hold <kbd class="key" data-alt>⌥</kbd> for what's underneath</span><button id="c-exit">Done <kbd class="key">esc</kbd></button></div>
+  </div>
+
+  <!-- Popovers (native) -->
+  <div class="pop c-pop" popover id="c-pop" aria-label="Comments">
+    <div class="pop-head"><span><b>Comments</b> <span class="c-open" id="c-open"></span></span><button class="dbtn solid sm" id="c-copy" title="Copy the open comments as a prompt for your AI"><i data-icon="copy"></i>Copy for AI</button></div>
+    <div class="pop-scroll"><ul class="list c-list" id="c-list"></ul></div>
+    <p class="pop-note" id="c-note"></p>
+  </div>
+  <div class="pop" popover id="versions" aria-label="Versions and sketches">
+    <div class="pop-head"><span class="pop-title">{{TITLE}}</span><button class="link" id="copy-address">Copy address</button></div>
+    <div class="pop-scroll"><ul class="list" id="vlist"></ul></div>
+    <div class="pop-head save-row" id="save-row" hidden><span>Not a version yet. Your AI saves one when it finishes.</span><button class="link" id="save-now">Save</button></div>
+    <div class="rule" id="sketches-rule" hidden></div>
+    <div class="pop-head" id="sketches-head" hidden><span>Sketches</span></div>
+    <ul class="list" id="slist"></ul>
+  </div>
+
+  <div class="pop" popover id="sketch-menu" aria-label="Sketch">
+    <div class="field"><span>Name</span><input class="name" id="sketch-name" aria-label="Sketch name" spellcheck="false" autocomplete="off"></div>
+    <div class="rule"></div>
+    <ul class="list">
+      <li><button id="sketch-new"><i data-icon="plus"></i><span class="lab">New sketch</span></button></li>
+      <li><button id="sketch-new-markup"><i data-icon="image-plus"></i><span class="lab" id="sketch-new-markup-lab">New mark-up</span></button></li>
+    </ul>
+    <div class="rule" id="sk-rule" hidden></div>
+    <div class="pop-head" id="sk-head" hidden><span>Saved sketches</span></div>
+    <div class="pop-scroll"><ul class="list" id="sk-list"></ul></div>
+    <p class="pop-note" id="sk-note"></p>
+  </div>
+
+  <div class="pop" popover id="shared" aria-label="Share link">
+    <div class="pop-head"><span id="shared-title">Link</span><a class="link" id="shared-open" target="_blank" rel="noopener">Open</a></div>
+    <div class="share-row"><input class="share-url" id="shared-url" readonly aria-label="Link" spellcheck="false"><button class="dbtn solid" id="shared-copy">Copy</button></div>
+    <p class="pop-note">Anyone with the link can open it.</p>
+  </div>
+
+  <div class="pop" popover id="m-keys" aria-label="Keyboard shortcuts">
+    <div class="pop-head"><span>Keyboard</span></div>
+    <div class="keyrow"><span>Previous · next option</span><span class="keys"><kbd class="key"><i data-icon="arrow-left"></i></kbd><kbd class="key"><i data-icon="arrow-right"></i></kbd></span></div>
+    <div class="keyrow"><span>Go to an option</span><span class="keys"><kbd class="key">1</kbd><span class="to">–</span><kbd class="key">9</kbd></span></div>
+    <div class="keyrow"><span>Replay</span><span class="keys"><kbd class="key">R</kbd></span></div>
+    <div class="keyrow"><span>Comment</span><span class="keys"><kbd class="key">C</kbd></span></div>
+    <div class="keyrow"><span>Prototype or Draw</span><span class="keys"><kbd class="key"><i data-icon="arrow-big-up"></i></kbd><kbd class="key">D</kbd></span></div>
+    <div class="keyrow"><span>Hide the interface</span><span class="keys"><kbd class="key" data-mod><i data-icon="command"></i></kbd><kbd class="key">\</kbd></span></div>
+    <div class="keyrow"><span>Save the sketch</span><span class="keys"><kbd class="key" data-mod><i data-icon="command"></i></kbd><kbd class="key">S</kbd></span></div>
+  </div>
+
+
+  <button class="dbtn show-chrome" id="show-chrome" hidden>Show controls</button>
+
+  <section class="sketch" id="sketch" hidden aria-label="Draw">
+    <div class="sketch-canvas" id="sketch-canvas"><p class="sketch-loading">Loading Excalidraw…</p></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="/__proto/vendor/dialkit/dialkit.js"></script>
+  <script src="/__proto/studio/icons.js"></script>
+  <script src="/__proto/studio/events.js"></script>
+  <script src="/__proto/studio/shell.js"></script>
+  <script src="/__proto/studio/comments.js"></script>
+  <script type="module" src="/__proto/studio/sketch.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Everyone, AI agents included, may read the site. demo/ holds the files behind the live demo, not pages.
+User-agent: *
+Allow: /
+Disallow: /demo/
+
+Sitemap: https://proto.mnsh.me/sitemap.xml

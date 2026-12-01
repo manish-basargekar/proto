@@ -1,0 +1,11 @@
+// The homepage, proto.mnsh.me: static files only. Deploy from the repo root:
+//   npx wrangler deploy -c site/wrangler.jsonc
+// Run `node site/build.mjs` first if the studio, the runtime or the demo changed.
+{
+  "name": "proto-homepage",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "proto.mnsh.me", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

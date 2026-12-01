@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>proto · Brand</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="stylesheet" href="/__proto/studio/studio.css">
+  <link rel="stylesheet" href="/brand/tokens.css">
+</head>
+<body>
+  <header class="top"><div class="top-in">
+    <a class="brand" href="/"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="8" height="8" rx="2" fill="currentColor"/></svg><span>proto</span></a>
+    <nav class="tabs" aria-label="Studio"><a href="/">Prototypes</a><a href="/styles" aria-current="page">Brand</a></nav>
+    <span class="ws" data-workspace></span>
+  </div></header>
+
+  <main>
+    <h1>Brand</h1>
+    <p class="sub">Every prototype in this workspace follows these. To change them, ask your AI: <em>“use the brand from &lt;website or repo&gt;”</em>.</p>
+    <div class="split">
+      <section class="panel doc" aria-label="Brand guide" id="guide"></section>
+      <div>
+        <section class="panel" id="colour" hidden><h2>Colour</h2><div class="swatches"></div><p class="hint">Showing the values for the current theme.</p></section>
+        <section class="panel" id="type" hidden><h2>Type</h2><div class="ramp"></div></section>
+        <section class="panel" id="space" hidden><h2>Space</h2><div class="bars"></div></section>
+        <section class="panel" id="radius" hidden><h2>Radius</h2><div class="radii"></div></section>
+      </div>
+    </div>
+    <p class="foot" data-footer></p>
+  </main>
+
+  <script src="/__proto/studio/events.js"></script>
+  <script src="/__proto/studio/common.js"></script>
+  <script src="/__proto/studio/brand.js"></script>
+</body>
+</html>

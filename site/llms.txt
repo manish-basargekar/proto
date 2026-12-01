@@ -1,0 +1,49 @@
+# proto
+
+> proto makes HTML prototypes with Claude and Codex, and keeps every version. Describe what you want; proto asks what it needs to know, builds options on your brand to compare, checks its own work, and exports a zip that opens offline. It runs on the Claude or Codex plan you already have. Free.
+
+proto is an agent skill (with a Claude Code plugin). Your AI runs it; there's no app or account. Everything stays in one folder on your computer, `~/Prototypes`, with every version kept in git, which proto handles for you.
+
+## Install
+
+Paste this into Claude Code, the Claude desktop app (Code tab) or the Codex app:
+
+```
+Install proto (https://proto.mnsh.me) for me. First make sure Node.js 18 or newer and git are installed, and install them if not. Then run:
+
+npx skills add manish-basargekar/proto -g -y
+
+When it's done, use the proto skill to set up my proto workspace and ask me what I'd like to prototype first. If the proto skill isn't available in this chat yet, tell me to start a new chat.
+```
+
+- Terminal, for every AI coding agent on the computer: `npx skills add manish-basargekar/proto -g -y`
+- Claude Code plugin: `/plugin marketplace add manish-basargekar/proto`, then `/plugin install proto@proto`
+- Needs Node.js 18+ and git.
+- Update: ask your AI to "update proto", or `npx skills update proto`. Remove: `npx skills remove proto -g` (your Prototypes folder stays).
+
+## What it does
+
+- Questions first: if the request is thin, it asks a few questions and for an example you like.
+- Your brand: point it at a website, repo or guidelines once; every prototype follows it.
+- Options: different takes lettered A, B, C side by side, each with a note on when it wins.
+- Versions: each round is saved as v1, v2, v3. Going back to an old version makes it the newest; nothing is lost.
+- Addresses: every view has one, like `pricing v3 B` (version 3, option B), to say to your AI.
+- Tune: sliders for radius, spacing, bounce and colour; your AI reads what you set.
+- Comment on any element, sketch a layout or draw on a screenshot; then tell your AI "see my comments" or "use my sketch".
+- Checks its own work: phone and desktop sizes, worst-case data, accessibility, off-brand values.
+- Learns your taste: correct it once and every future prototype follows the rule.
+- A local studio shows each prototype with its options, versions, Tune panel and export, plus a gallery and a Brand tab.
+- Export: a zip that opens offline in any browser. Share links are not public yet.
+
+## Ask it in your own words
+
+- Make a prototype of a pricing page for our climate reports.
+- Use the brand from altcarbon.com for my prototypes.
+- Show me three directions for the signup card.
+- Go back to version 2.
+- Zip the pricing page so I can send it.
+
+## Links
+
+- Homepage, with a live demo of the studio: https://proto.mnsh.me/
+- Source and install: https://github.com/manish-basargekar/proto

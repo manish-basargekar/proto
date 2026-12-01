@@ -1,0 +1,9 @@
+{
+  "title": "Pricing",
+  "brief": "The pricing page for a climate reporting tool: three plans, Starter, Team and Business.",
+  "versions": [
+    { "dir": "v1", "label": "Three plan cards, monthly prices" },
+    { "dir": "v2", "label": "Monthly or yearly; Team marked most popular" },
+    { "dir": "v3", "label": "Three layouts to compare: Quiet, Ledger, Spotlight" }
+  ]
+}

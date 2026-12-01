@@ -1,0 +1,105 @@
+/* proto studio: shared look for the gallery and the Brand tab.
+   Uses --p-* variables so it never collides with a brand's own tokens. */
+*,*::before,*::after{box-sizing:border-box}*{margin:0;padding:0}
+:root{color-scheme:dark;
+  --p-bg:#000000;--p-surface:#0a0a0a;--p-text:#ededed;--p-muted:#a1a1a1;--p-line:#262626;--p-line-strong:#333333;
+  --p-accent:#ededed;--p-accent-text:#0a0a0a;--p-warn-bg:#3a3000;--p-warn:#ffe08a;--p-shadow:0 0 0 1px rgba(255,255,255,.12),0 2px 2px rgba(0,0,0,.32),0 8px 16px -4px rgba(0,0,0,.32);
+  --p-ui:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--p-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --p-hover:#1a1a1a;--p-active:#232323;
+  --p-shadow-hover:0 0 0 1px rgba(255,255,255,.24),0 2px 2px rgba(0,0,0,.32),0 8px 16px -4px rgba(0,0,0,.32);
+  --p-shadow-menu:0 0 0 1px rgba(255,255,255,.12),0 1px 1px rgba(0,0,0,.16),0 4px 8px -4px rgba(0,0,0,.32),0 16px 24px -8px rgba(0,0,0,.48);
+  --p-r:12px;--p-r-sm:999px;--p-ease:.15s ease}
+:root[data-ui="light"]{color-scheme:light;
+  --p-bg:#fafafa;--p-surface:#ffffff;--p-text:#171717;--p-muted:#666666;--p-line:#eaeaea;--p-line-strong:#dcdcdc;
+  --p-accent:#171717;--p-accent-text:#ffffff;--p-warn-bg:#fff4d1;--p-warn:#6b5200;--p-shadow:0 0 0 1px rgba(0,0,0,.08),0 2px 2px rgba(0,0,0,.04),0 8px 16px -4px rgba(0,0,0,.04);
+  --p-hover:#f2f2f2;--p-active:#ebebeb;
+  --p-shadow-hover:0 0 0 1px rgba(0,0,0,.18),0 2px 2px rgba(0,0,0,.04),0 8px 16px -4px rgba(0,0,0,.04);
+  --p-shadow-menu:0 0 0 1px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.02),0 4px 8px -4px rgba(0,0,0,.04),0 16px 24px -8px rgba(0,0,0,.06)}
+@font-face{font-family:"Inter";font-style:normal;font-display:swap;font-weight:100 900;src:url("/__proto/vendor/inter/inter-latin-wght-normal.woff2") format("woff2-variations")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-display:swap;font-weight:400;src:url("/__proto/vendor/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-display:swap;font-weight:500;src:url("/__proto/vendor/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2") format("woff2")}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--p-bg);color:var(--p-text);font:14px/1.5 var(--p-ui);-webkit-font-smoothing:antialiased;min-height:100dvh}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--p-text);outline-offset:2px;border-radius:4px}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--p-bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--p-line)}
+.top-in{max-width:1320px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:24px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-.01em;text-decoration:none}
+.tabs{display:flex;gap:4px;height:100%}
+.tabs a{display:flex;align-items:center;padding:0 12px;text-decoration:none;color:var(--p-muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color var(--p-ease)}
+.tabs a[aria-current="page"]{color:var(--p-text);border-color:var(--p-text)}
+@media (hover:hover){.tabs a:hover{color:var(--p-text)}}
+.ws{margin-left:auto;color:var(--p-muted);font:12px/1 var(--p-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+main{max-width:1320px;margin:0 auto;padding:32px 24px 96px}
+h1{font-size:24px;line-height:1.2;letter-spacing:-.02em;font-weight:600}
+.sub{color:var(--p-muted);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px 20px;margin-top:28px;align-items:start}
+/* Gallery card (Tile, proto-studio v15 A): the preview is the card and the whole tile opens it;
+   one line under it; zip and every version in the … menu. */
+.card{position:relative;display:flex;flex-direction:column;min-width:0}
+.thumb{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:var(--p-surface);border-radius:var(--p-r);box-shadow:var(--p-shadow);transition:box-shadow var(--p-ease)}
+.thumb iframe{position:absolute;top:0;left:0;width:400%;height:400%;border:0;transform:scale(.25);transform-origin:0 0;pointer-events:none;background:#fff}
+@media (hover:hover){.card:hover .thumb{box-shadow:var(--p-shadow-hover)}}
+.card:has(.title:focus-visible) .thumb{outline:2px solid var(--p-text);outline-offset:2px}
+.thumb .badge{position:absolute;top:8px;left:8px}
+.line{display:flex;align-items:center;gap:8px;padding:12px 0 0 4px}
+.txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.title{font-weight:600;font-size:14px;letter-spacing:-.01em;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.title:focus-visible{outline:0}
+.title::after{content:"";position:absolute;inset:0;z-index:1}
+.meta{color:var(--p-muted);font:400 12px/1.4 var(--p-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:11px;font-weight:500;line-height:1;padding:4px 8px;border-radius:999px;background:var(--p-warn-bg);color:var(--p-warn);white-space:nowrap}
+.more{position:relative;z-index:2;display:inline-grid;place-items:center;width:32px;height:32px;flex:none;padding:0;border:0;border-radius:999px;background:transparent;color:var(--p-muted);cursor:pointer;transition:background-color var(--p-ease),color var(--p-ease)}
+@media (hover:hover){.more:hover{background:var(--p-hover);color:var(--p-text)}}
+.more[aria-expanded="true"]{background:var(--p-active);color:var(--p-text)}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* The card's menu (native popover) */
+.menu{position:fixed;inset:auto;margin:0;width:320px;max-width:calc(100vw - 16px);max-height:420px;overflow:auto;padding:4px;border:0;border-radius:var(--p-r);
+  background:var(--p-surface);color:var(--p-text);box-shadow:var(--p-shadow-menu);font:500 13px/1 var(--p-ui);font-variant-numeric:tabular-nums;
+  transition:opacity var(--p-ease),transform var(--p-ease),display .15s allow-discrete,overlay .15s allow-discrete}
+.menu:not(:popover-open){opacity:0;transform:scale(.98)}
+@starting-style{.menu:popover-open{opacity:0;transform:scale(.98)}}
+.menu hr{border:0;border-top:1px solid var(--p-line);margin:4px -4px}
+.menu .mh{height:28px;display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:400;color:var(--p-muted)}
+.menu .item{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;text-decoration:none;color:inherit}
+.menu .item .i{color:var(--p-muted)}
+@media (hover:hover){.menu .item:hover{background:var(--p-hover)}}
+.menu .item:focus-visible{background:var(--p-hover);outline:0}
+.menu .item[aria-disabled="true"]{opacity:.4;pointer-events:none}
+.menu .vn{font:500 12px/1 var(--p-mono);width:36px;flex:none}
+.menu .vn.warn{color:var(--p-warn)}
+.menu .lab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;line-height:1.4}
+.menu small{margin-left:auto;padding-left:8px;color:var(--p-muted);font:400 12px/1 var(--p-mono);white-space:nowrap}
+.menu .note{padding:8px;color:var(--p-muted);font-weight:400;line-height:1.4}
+.empty{margin-top:28px;border:1px dashed var(--p-line-strong);border-radius:var(--p-r);padding:48px 24px;text-align:center;color:var(--p-muted)}
+.empty strong{display:block;color:var(--p-text);font-size:16px;margin-bottom:6px}
+.empty code{font:13px/1.6 var(--p-mono);background:var(--p-surface);border:1px solid var(--p-line);padding:2px 6px;border-radius:6px;color:var(--p-text)}
+.foot{color:var(--p-muted);font-size:12px;margin-top:48px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:640px){.ws{display:none}.top-in{gap:12px;padding:0 16px}main{padding:24px 16px 80px}}
+
+/* Brand tab */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;margin-top:28px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+.panel{background:var(--p-surface);border:0;border-radius:var(--p-r);padding:24px;box-shadow:var(--p-shadow)}
+.panel:not(.doc)>h2{font-size:13px;font-weight:600;color:var(--p-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
+.panel+.panel{margin-top:20px}.doc>h2:first-child{font-size:22px}
+.doc h2{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:24px 0 8px}.doc h2:first-child{margin-top:0}
+.doc h3{font-size:15px;margin:18px 0 6px}.doc h4{font-size:14px;margin:14px 0 4px}
+.doc p,.doc ul,.doc ol,.doc pre{margin-bottom:10px}.doc ul,.doc ol{padding-left:20px}
+.doc code{font:12.5px/1.5 var(--p-mono);background:var(--p-bg);padding:1px 5px;border-radius:5px}
+.doc pre{background:var(--p-bg);padding:12px;border-radius:8px;overflow:auto}.doc pre code{background:none;padding:0}
+.doc hr{border:0;border-top:1px solid var(--p-line);margin:18px 0}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.sw{border:1px solid var(--p-line);border-radius:10px;overflow:hidden;font-size:12px}
+.sw i{display:block;height:56px;border-bottom:1px solid var(--p-line)}
+.sw div{padding:8px 10px;display:flex;flex-direction:column;gap:2px}.sw b{font-weight:500}.sw span{color:var(--p-muted);font-family:var(--p-mono);font-size:11px}
+.ramp div{display:flex;align-items:baseline;gap:16px;padding:6px 0;border-top:1px solid var(--p-line)}.ramp div:first-child{border-top:0}
+.ramp code{flex:none;width:110px;color:var(--p-muted);font:11px var(--p-mono)}
+.ramp span{font-family:var(--font-text,inherit);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars div{display:flex;align-items:center;gap:12px;padding:4px 0;font:11px var(--p-mono);color:var(--p-muted)}
+.bars i{display:block;height:10px;background:var(--color-accent,var(--p-text));border-radius:2px;flex:none}
+.radii{display:flex;flex-wrap:wrap;gap:14px}.radii div{display:flex;flex-direction:column;align-items:center;gap:6px;font:11px var(--p-mono);color:var(--p-muted)}
+.radii i{width:56px;height:56px;border:1.5px solid var(--p-text);display:block}
+.hint{color:var(--p-muted);font-size:13px;margin-top:6px}

@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>proto: HTML prototypes with Claude and Codex</title>
 <meta name="description" content="Describe a prototype to Claude or Codex. proto asks what it needs to know, builds it on your brand, saves every version and gives you a zip to share.">
+<link rel="canonical" href="https://proto.mnsh.me/">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="proto, for AI agents">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="proto">
+<meta property="og:url" content="https://proto.mnsh.me/">
+<meta property="og:title" content="proto: HTML prototypes with Claude and Codex">
+<meta property="og:description" content="Describe a prototype to Claude or Codex. proto asks what it needs to know, builds it on your brand, saves every version and gives you a zip to share.">
+<meta property="og:image" content="https://proto.mnsh.me/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The proto studio: a pricing page prototype with options A, B and C, its versions, and a Tune panel.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="proto: HTML prototypes with Claude and Codex">
+<meta name="twitter:description" content="Describe a prototype to Claude or Codex. proto asks what it needs to know, builds it on your brand, saves every version and gives you a zip to share.">
+<meta name="twitter:image" content="https://proto.mnsh.me/og.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "proto", "url": "https://proto.mnsh.me/", "description": "Describe a prototype to Claude or Codex. proto asks what it needs to know, builds it on your brand, saves every version and gives you a zip to share.", "applicationCategory": "DesignApplication", "operatingSystem": "macOS, Windows, Linux", "softwareVersion": "0.8", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Asks questions until the brief is clear", "Builds options A, B and C to compare", "Follows your brand", "Saves every version", "Tune values with sliders", "Comment on elements", "Sketch and mark up", "Checks phone and desktop sizes and accessibility", "Exports a zip that opens offline"], "image": "https://proto.mnsh.me/og.png", "installUrl": "https://proto.mnsh.me/#install"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it cost anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. It uses the Claude or Codex plan you already have."}}, {"@type": "Question", "name": "Can I share a link instead of a zip?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. Links work on your own computer only; online sharing is coming."}}, {"@type": "Question", "name": "How do I update?", "acceptedAnswer": {"@type": "Answer", "text": "Ask your AI to “update proto”, or run npx skills update proto. With the Claude Code plugin, turn on auto-update in /plugin → Marketplaces → proto."}}, {"@type": "Question", "name": "How do I remove it?", "acceptedAnswer": {"@type": "Answer", "text": "Run npx skills remove proto -g. Your Prototypes folder stays."}}, {"@type": "Question", "name": "Where is my work saved?", "acceptedAnswer": {"@type": "Answer", "text": "In your Prototypes folder. Versions are kept with git, which proto handles for you."}}]}]</script>
 <meta name="theme-color" content="#fcfcfc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Crect x='1.5' y='1.5' width='15' height='15' rx='4' fill='%23fff' stroke='%231a1a19' stroke-width='1.6'/%3E%3Crect x='5' y='5' width='8' height='8' rx='2' fill='%231a1a19'/%3E%3C/svg%3E">
@@ -62,16 +78,21 @@ h1{max-width:32rem;font-size:30px;line-height:36px;font-weight:500;letter-spacin
 @media (min-width:1280px){h1{font-size:36px;line-height:40px;letter-spacing:-.7px}.lead{font-size:30px;line-height:36px;letter-spacing:-.4px}}
 .go-row{display:flex;flex-direction:column;gap:16px}
 .ctas{display:flex;flex-wrap:wrap;gap:8px}
-.access{font-size:14px;line-height:20px;color:var(--text-3)}
-.access a{color:var(--text-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 
-/* The studio, drawn (decorative) */
+/* The studio: live (demo/, served by sw.js) on wide screens; drawn until it loads, and on phones */
+.try{width:min(1120px,calc(100% - 32px));margin:0 auto 16px;font-size:14px;line-height:20px;color:var(--text-3);text-wrap:pretty}
+.try a{color:var(--text-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;white-space:nowrap}
+.try:not(.on){display:none}
+.shot .demo{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .4s ease}
+.shot.on .demo{opacity:1}
+.shot.on{aspect-ratio:1120/640}
 .shot{position:relative;width:min(1120px,calc(100% - 32px));margin:0 auto -1px;aspect-ratio:1120/560;border-radius:12px 12px 0 0;overflow:hidden;
   box-shadow:0 0 0 .5px oklch(43.9% 0 0 / .25),0 20px 40px -12px oklch(37.1% 0 0 / .25)}
 .stage{position:absolute;left:0;top:0;width:1120px;height:560px;transform-origin:0 0;transform:scale(var(--k,1));
   background:radial-gradient(ellipse 70% 55% at 50% 42%,rgba(255,255,255,.035),transparent 70%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.07) 1px,transparent 0) 0 0/20px 20px,#000;
   font:500 13px/1 var(--sans);color:#ededed}
-.stage .frame{position:absolute;left:170px;top:56px;width:780px;height:420px;background:#fafafa;color:#171717;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 24px 32px -8px rgba(0,0,0,.48);padding:44px 40px;font-family:var(--sans)}
+/* Full view, the studio's default: the prototype fills the window and proto's controls float over it */
+.stage .frame{position:absolute;inset:0;background:#eaeef6;color:#171717;padding:72px 336px 0 80px;font-family:var(--sans)}
 .frame .eyebrow{font-size:12px;color:#737373;letter-spacing:.02em}
 .frame h4{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:8px 0 26px}
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -84,23 +105,28 @@ h1{max-width:32rem;font-size:30px;line-height:36px;font-weight:500;letter-spacin
 .plan.on .go{background:#2f5bea;color:#fff}
 .surf{position:absolute;background:#0a0a0a;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 2px 2px rgba(0,0,0,.32),0 8px 16px -4px rgba(0,0,0,.32)}
 .dock{left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;white-space:nowrap}
-.d{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px}
+.d{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 8px;border-radius:999px}
+.d.opt{padding:0 7px}
 .d.ic{width:32px;padding:0;justify-content:center;color:#a1a1a1}
+.stage svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stage svg.s{width:14px;height:14px}
 .d .k{font:500 12px/1 var(--mono);color:#8a8a8a}
 .d.on{background:#ededed;color:#0a0a0a}.d.on .k{color:#0a0a0a;opacity:.55}
 .d .at{font:400 12px/1 var(--mono);color:#a1a1a1}
+.d .at.v{font-weight:500;color:#ededed}
 .d .dot{width:5px;height:5px;border-radius:50%;background:#7c9bff}
-.modes{display:flex;gap:2px;padding:2px;margin:0 4px;border-radius:999px;background:#1a1a1a}
-.modes span{height:28px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;color:#a1a1a1}
+.modes{display:flex;gap:2px;padding:2px;border-radius:999px;background:#1a1a1a}
+.modes span{height:28px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;color:#a1a1a1}
 .modes span.on{background:#ededed;color:#0a0a0a}
-.vr{width:1px;height:16px;background:#333;margin:0 6px}
+.vr{width:1px;height:16px;background:#333;margin:0 2px}
 .grip{width:20px;display:grid;place-items:center;color:#8a8a8a}
-.view{left:16px;top:16px;height:44px;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 14px 0 8px}
-.view .at{font:400 12px/1 var(--mono);color:#a1a1a1}
+.dock .grip{height:32px;color:#5c5c5c}
 .kit{right:16px;top:16px;width:260px;border-radius:12px;overflow:hidden}
 .kit .bar{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;border-bottom:1px solid #262626}
 .kit .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
 .kit .h{font-weight:600;margin:6px 0 4px}
+.kit .vh{height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #262626;font-weight:600}
+.kit .vh .at{margin-left:auto;font:400 12px/1 var(--mono);color:#a1a1a1}
 .kit .act{height:32px;display:flex;align-items:center;padding:0 12px;border-radius:8px;background:#1a1a1a;color:#a1a1a1}
 .kit .sl{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:8px;color:#a1a1a1;background:linear-gradient(90deg,#232323 0 var(--v),#1a1a1a var(--v) 100%)}
 .kit .sl span:last-child{font:400 12px/1 var(--mono)}
@@ -169,12 +195,12 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px}
       <a class="btn" href="#install">Other ways to install</a>
       <a class="btn" href="#questions">Questions</a>
     </div>
-    <p class="access">In private testing. Ask Manish to add your GitHub account, then paste the prompt into Claude or Codex.</p>
     </div>
   </div>
 
-  <div class="shot" role="img" aria-label="The proto studio: a pricing card prototype with three options, A Quiet, B Ledger and C Spotlight, a View panel, and proto's panel with Share and Tune.">
-    <div class="stage" aria-hidden="true">
+  <p class="try" id="try">This is the real studio. Flip between options A, B and C, open the versions, comment on anything (C), draw on it (⇧ D) or change the plans in Tune. Nothing leaves your browser. <a href="/p/pricing/" id="try-full">Open it full screen</a></p>
+  <div class="shot" id="shot">
+    <div class="stage" role="img" aria-label="The proto studio, full screen: a pricing page prototype at version 3 with three options, A Quiet, B Ledger and C Spotlight, in the bar at the bottom, and proto's panel with View, Export and Tune.">
       <div class="frame">
         <div class="eyebrow">Pricing</div>
         <h4>Climate reports for every team size</h4>
@@ -184,21 +210,22 @@ footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px}
           <div class="plan"><b>Business</b><div class="price">$79 <small>/ month</small></div><ul><li>Everything in Team</li><li>SSO and audit log</li><li>A named contact</li></ul><div class="go">Talk to us</div></div>
         </div>
       </div>
-      <div class="surf view"><span class="grip">⋮⋮</span><b>View</b><span class="at">Desktop</span></div>
       <div class="surf kit">
         <div class="bar"><span class="grip">⋮⋮</span><b>proto</b></div>
-        <div class="body"><div class="h">Share</div><div class="act">Download zip</div><div class="h">Card</div>
+        <div class="vh">View<span class="at">Full</span></div>
+        <div class="body"><div class="h">Export</div><div class="act">Download zip</div><div class="h">Card</div>
           <div class="sl" style="--v:48%"><span>Radius</span><span>12</span></div><div class="sl" style="--v:60%"><span>Gap</span><span>14</span></div></div>
       </div>
       <div class="surf dock">
-        <span class="grip">⋮⋮</span><span class="d ic">▣</span>
-        <span class="d">Pricing card <span class="at">v3 · B</span></span>
-        <span class="modes"><span class="on">Prototype</span><span>Draw</span></span>
+        <span class="grip"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span><span class="d ic"><svg viewBox="0 0 18 18"><rect x="1.5" y="1.5" width="15" height="15" rx="3" stroke-width="1.8"/><rect x="5.5" y="5.5" width="7" height="7" rx="1.5" fill="currentColor" stroke="none"/></svg></span>
+        <span class="modes"><span class="on"><svg class="s" viewBox="0 0 24 24"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg></span><span><svg class="s" viewBox="0 0 24 24"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></span><span><svg class="s" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></span></span>
         <span class="vr"></span>
-        <span class="d"><span class="k">A</span>Quiet</span><span class="d on"><span class="k">B</span>Ledger<span class="dot"></span></span><span class="d"><span class="k">C</span>Spotlight</span>
-        <span class="d ic">↻</span>
+        <span class="d"><span class="at v">v3</span><svg class="s" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+        <span class="vr"></span>
+        <span class="d opt"><span class="k">A</span>Quiet</span><span class="d opt on"><span class="k">B</span>Ledger<span class="dot"></span></span><span class="d opt"><span class="k">C</span>Spotlight</span>
       </div>
     </div>
+    <iframe class="demo" id="demo" title="The proto studio, live, with a pricing page prototype to try" hidden></iframe>
   </div>
 </header>
 
@@ -303,6 +330,25 @@ When it's done, use the proto skill to set up my proto workspace and ask me what
       b._t = setTimeout(() => { b.removeAttribute("data-copied"); if (label) label.textContent = b.dataset.label; }, 1600);
     });
   }
+  // The live studio: sw.js stands in for proto's local server. Wide screens get it in place of the drawing;
+  // phones keep the drawing and a link to open it full screen.
+  const demo = document.getElementById("demo"), tryLine = document.getElementById("try");
+  (async () => {
+    if (!("serviceWorker" in navigator)) return;
+    try {
+      await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) await new Promise((r) => { navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }); setTimeout(r, 3000); });
+      if (!navigator.serviceWorker.controller) return;
+      tryLine.classList.add("on");
+      if (matchMedia("(max-width: 760px)").matches) return;
+      demo.addEventListener("load", () => { shot.classList.add("on"); setTimeout(() => (stage.hidden = true), 400); }, { once: true });
+      // The panel starts folded the first time, so it doesn't cover the plans; its bar still says Export · Tune.
+      try { if (localStorage.getItem("proto:kit") === null) localStorage.setItem("proto:kit", "0"); } catch {}
+      demo.hidden = false;
+      demo.src = "/p/pricing/";
+    } catch {}
+  })();
   // The drawn studio is 1120px wide; scale it to its box.
   const shot = document.querySelector(".shot"), stage = document.querySelector(".stage");
   new ResizeObserver(() => stage.style.setProperty("--k", shot.clientWidth / 1120)).observe(shot);

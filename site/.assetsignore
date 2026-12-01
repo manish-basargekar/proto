@@ -1,0 +1,4 @@
+build.mjs
+demo-src
+wrangler.jsonc
+.assetsignore

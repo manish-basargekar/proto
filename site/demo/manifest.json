@@ -1,0 +1,215 @@
+{
+  "slug": "pricing",
+  "latest": "v3",
+  "options": {
+    "v1": [],
+    "v2": [],
+    "v3": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  "files": {
+    "/p/pricing": {
+      "file": "files/0001",
+      "type": "text/html; charset=utf-8"
+    },
+    "/__gallery": {
+      "file": "files/0002",
+      "type": "text/html; charset=utf-8"
+    },
+    "/styles": {
+      "file": "files/0003",
+      "type": "text/html; charset=utf-8"
+    },
+    "/__proto/runtime.js": {
+      "file": "files/0004",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/favicon.ico": {
+      "file": "files/0005",
+      "type": "image/svg+xml"
+    },
+    "/__proto/studio/brand.html": {
+      "file": "files/0006",
+      "type": "text/html; charset=utf-8"
+    },
+    "/__proto/studio/brand.js": {
+      "file": "files/0007",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/comments.js": {
+      "file": "files/0008",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/common.js": {
+      "file": "files/0009",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/events-worker.js": {
+      "file": "files/0010",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/events.js": {
+      "file": "files/0011",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/gallery.html": {
+      "file": "files/0012",
+      "type": "text/html; charset=utf-8"
+    },
+    "/__proto/studio/gallery.js": {
+      "file": "files/0013",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/icons.js": {
+      "file": "files/0014",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/not-found.html": {
+      "file": "files/0015",
+      "type": "text/html; charset=utf-8"
+    },
+    "/__proto/studio/shell.css": {
+      "file": "files/0016",
+      "type": "text/css; charset=utf-8"
+    },
+    "/__proto/studio/shell.html": {
+      "file": "files/0017",
+      "type": "text/html; charset=utf-8"
+    },
+    "/__proto/studio/shell.js": {
+      "file": "files/0018",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/sketch.js": {
+      "file": "files/0019",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/studio/studio.css": {
+      "file": "files/0020",
+      "type": "text/css; charset=utf-8"
+    },
+    "/__proto/vendor/dialkit/LICENSE": {
+      "file": "files/0021",
+      "type": "application/octet-stream"
+    },
+    "/__proto/vendor/dialkit/README.txt": {
+      "file": "files/0022",
+      "type": "text/plain; charset=utf-8"
+    },
+    "/__proto/vendor/dialkit/dialkit.css": {
+      "file": "files/0023",
+      "type": "text/css; charset=utf-8"
+    },
+    "/__proto/vendor/dialkit/dialkit.js": {
+      "file": "files/0024",
+      "type": "text/javascript; charset=utf-8"
+    },
+    "/__proto/vendor/ibm-plex-mono/LICENSE": {
+      "file": "files/0025",
+      "type": "application/octet-stream"
+    },
+    "/__proto/vendor/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2": {
+      "file": "files/0026",
+      "type": "font/woff2"
+    },
+    "/__proto/vendor/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2": {
+      "file": "files/0027",
+      "type": "font/woff2"
+    },
+    "/__proto/vendor/inter/LICENSE": {
+      "file": "files/0028",
+      "type": "application/octet-stream"
+    },
+    "/__proto/vendor/inter/inter-latin-wght-normal.woff2": {
+      "file": "files/0029",
+      "type": "font/woff2"
+    },
+    "/__proto/vendor/lucide/LICENSE": {
+      "file": "files/0030",
+      "type": "application/octet-stream"
+    },
+    "/__proto/api/workspace": {
+      "file": "files/0031",
+      "type": "application/json; charset=utf-8"
+    },
+    "/__proto/api/prototypes": {
+      "file": "files/0032",
+      "type": "application/json; charset=utf-8"
+    },
+    "/__proto/api/brand": {
+      "file": "files/0033",
+      "type": "application/json; charset=utf-8"
+    },
+    "/__proto/api/p/pricing": {
+      "file": "files/0034",
+      "type": "application/json; charset=utf-8"
+    },
+    "/brand/BRAND.md": {
+      "file": "files/0035",
+      "type": "text/plain; charset=utf-8"
+    },
+    "/brand/base.css": {
+      "file": "files/0036",
+      "type": "text/css; charset=utf-8"
+    },
+    "/brand/tokens.css": {
+      "file": "files/0037",
+      "type": "text/css; charset=utf-8"
+    },
+    "/f/pricing/": {
+      "file": "files/0038",
+      "type": "text/html; charset=utf-8"
+    },
+    "/f/pricing@v1/": {
+      "file": "files/0039",
+      "type": "text/html; charset=utf-8"
+    },
+    "/f/pricing@v2/": {
+      "file": "files/0040",
+      "type": "text/html; charset=utf-8"
+    },
+    "/f/pricing@v3/": {
+      "file": "files/0041",
+      "type": "text/html; charset=utf-8"
+    }
+  },
+  "zips": {
+    "v1": {
+      "file": "files/0042",
+      "type": "application/zip"
+    },
+    "v2": {
+      "file": "files/0043",
+      "type": "application/zip"
+    },
+    "v3": {
+      "file": "files/0044",
+      "type": "application/zip"
+    }
+  },
+  "captures": {
+    "v1:": {
+      "file": "files/0045",
+      "type": "image/png"
+    },
+    "v2:": {
+      "file": "files/0046",
+      "type": "image/png"
+    },
+    "v3:a": {
+      "file": "files/0047",
+      "type": "image/png"
+    },
+    "v3:b": {
+      "file": "files/0048",
+      "type": "image/png"
+    },
+    "v3:c": {
+      "file": "files/0049",
+      "type": "image/png"
+    }
+  }
+}
