@@ -4,5 +4,6 @@
   "author": { "name": "Manish Basargekar" },
   "homepage": "https://proto.mnsh.me",
   "repository": "https://github.com/manish-basargekar/proto",
+  "license": "PolyForm-Shield-1.0.0",
   "keywords": ["prototype", "design", "html", "variants", "versions"]
 }

@@ -2,7 +2,7 @@
 
 HTML prototypes with Claude and Codex. Describe what you want; proto asks what it needs to know, builds it on your brand, saves every version, and gives you a zip to share. Runs locally, on the Claude or Codex plan you already have.
 
-Homepage: https://proto.mnsh.me (source in `site/index.html`). Private testing with the Alt Carbon design team.
+Homepage: https://proto.mnsh.me (source in `site/index.html`).
 
 ## Install
 
@@ -17,8 +17,6 @@ When it's done, use the proto skill to set up my proto workspace and ask me what
 ```
 
 Or in a terminal: `npx skills add manish-basargekar/proto -g -y`. Claude Code also installs it as a plugin: `/plugin marketplace add manish-basargekar/proto`, then `/plugin install proto@proto`.
-
-The repo is private, so installers need GitHub access and a signed-in git (`gh auth login && gh auth setup-git`).
 
 ## What's in here
 
@@ -59,3 +57,7 @@ claude plugin validate .
 ## Credits
 
 CSS reset adapted from [manish-basargekar/css-reset](https://github.com/manish-basargekar/css-reset). The variant picker's look follows Emil Kowalski's prototype skill picker ([emilkowalski/skill](https://github.com/emilkowalski/skill), MIT).
+
+## Licence
+
+[PolyForm Shield 1.0.0](LICENSE.md): free to use, change and share, but not to build a product that competes with proto. The files in `skills/proto/vendor/` keep their own licences (DialKit MIT, Inter and IBM Plex Mono OFL, Lucide ISC).
